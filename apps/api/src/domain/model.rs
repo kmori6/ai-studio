@@ -1,0 +1,356 @@
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Service {
+    Asr,
+    Tts,
+    Decision,
+    FullDuplex,
+    Llm,
+}
+
+impl Service {
+    pub const ALL: [Self; 5] = [
+        Self::Asr,
+        Self::Tts,
+        Self::Decision,
+        Self::FullDuplex,
+        Self::Llm,
+    ];
+
+    pub fn slug(self) -> &'static str {
+        match self {
+            Self::Asr => "asr",
+            Self::Tts => "tts",
+            Self::Decision => "decision",
+            Self::FullDuplex => "full-duplex",
+            Self::Llm => "llm",
+        }
+    }
+
+    pub fn from_slug(slug: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|service| service.slug() == slug)
+    }
+}
+
+pub struct Artifact {
+    pub filename: &'static str,
+    pub bytes: u64,
+    pub sha256: &'static str,
+}
+
+pub struct Model {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub source: &'static str,
+    pub bundle: Option<&'static str>,
+    pub artifact_urls: &'static [(&'static str, &'static str)],
+    pub artifacts: &'static [Artifact],
+}
+
+impl Model {
+    pub fn url(&self, artifact: &Artifact) -> String {
+        self.artifact_urls
+            .iter()
+            .find(|(filename, _)| *filename == artifact.filename)
+            .map_or_else(
+                || format!("{}{}", self.source, artifact.filename),
+                |(_, url)| (*url).to_owned(),
+            )
+    }
+
+    pub fn bytes(&self) -> u64 {
+        self.artifacts.iter().map(|artifact| artifact.bytes).sum()
+    }
+}
+
+pub static NEMOTRON: Model = Model {
+    id: "nvidia/nemotron-3.5-asr-streaming-0.6b",
+    label: "Nemotron 3.5 ASR · 0.6B",
+    source: "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b/resolve/ea30d66debe3740a08b573244286791d423d6b3e/",
+    bundle: None,
+    artifact_urls: &[],
+    artifacts: &[Artifact {
+        filename: "nemotron-3.5-asr-streaming-0.6b.q8_0.gguf",
+        sha256: "3fc991d3badad7277c11030a7519832cddaf2057aafed6d4b25147e953a070b1",
+        bytes: 742_090_464,
+    }],
+};
+
+pub static IRODORI: Model = Model {
+    id: "Aratako/Irodori-TTS-v4.1-Small",
+    label: "Irodori-TTS-v4.1-Small",
+    source: "https://huggingface.co/Aratako/Irodori-TTS-v4.1-Small/resolve/2b28324dc263ed5e6638b3cf3dd94c82ead07b4b/",
+    bundle: Some("irodori-tts-v4.1-small"),
+    artifact_urls: &[(
+        "weights.pth",
+        "https://huggingface.co/Aratako/Semantic-DACVAE-Japanese-32dim/resolve/47376ee24834d7a05a48ebabfe3cde29b3c5e214/weights.pth",
+    )],
+    artifacts: &[
+        Artifact {
+            filename: "model.safetensors",
+            bytes: 3_064_295_596,
+            sha256: "c85de88c01700cb53538e706f128ebcb1b8513ad21d7d0e75f58bc82cdbf89f6",
+        },
+        Artifact {
+            filename: "tokenizer/tokenizer.json",
+            bytes: 6_718_495,
+            sha256: "6a0734cf21c802169defaffe719bc2ef12bb9d0be37e54b61ed27aa89394723d",
+        },
+        Artifact {
+            filename: "tokenizer/tokenizer_config.json",
+            bytes: 668,
+            sha256: "d229a271c64de1a7939d20d3665498e873fa91d5ee2edf135d73ec752cb9c9d3",
+        },
+        Artifact {
+            filename: "weights.pth",
+            bytes: 429_620_065,
+            sha256: "db120339c5ee7eca1912cdf29bc612b947a0808e69c3cebfb4936b45a762c1d5",
+        },
+    ],
+};
+
+pub static D1: Model = Model {
+    id: "LiquidAI/d1-Omni-2B",
+    label: "LiquidAI d1-Omni-2B",
+    source: "https://huggingface.co/LiquidAI/d1-Omni-2B/resolve/a0b7ef8eb06a45718a171cf08ac774a5d34432b8/",
+    bundle: Some("d1-omni-2b"),
+    artifact_urls: &[],
+    artifacts: &D1_ARTIFACTS,
+};
+
+pub static HARU: Model = Model {
+    id: "higurashi-ai/Haru-4B",
+    label: "Haru-4B",
+    source: "https://huggingface.co/higurashi-ai/Haru-4B/resolve/8d6e83bcd3701a76fc27a764965665da1df7da78/",
+    bundle: Some("haru-4b"),
+    artifact_urls: &[],
+    artifacts: &[
+        Artifact {
+            filename: "config.json",
+            bytes: 2_735,
+            sha256: "ff29b2dab25780d33fe1ea8efc3d1364d31e7bef95b0b08514b935305ba2f427",
+        },
+        Artifact {
+            filename: "tokenizer.json",
+            bytes: 19_989_325,
+            sha256: "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523",
+        },
+        Artifact {
+            filename: "model.safetensors",
+            bytes: 10_540_113_510,
+            sha256: "ad2c3534ef6bd88525e22e5da3ac4fb739368406bf3b1c852cbafbade647c0fa",
+        },
+    ],
+};
+
+pub static QWEN: Model = Model {
+    id: "unsloth/Qwen4-35B-A3B-GGUF",
+    label: "Qwen4-35B-A3B · UD-IQ4_XS",
+    source: "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/85a51187d937d87d799be9a10fa30732ee31432c/UD-IQ4_XS/",
+    bundle: Some("qwen4-35b-a3b"),
+    artifact_urls: &[],
+    artifacts: &[
+        Artifact {
+            filename: "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+            bytes: 20_516_282_464,
+            sha256: "513d029c8c267ee07c9d6742dd9958629bb73d4046604524ce3a6734b813120c",
+        },
+        Artifact {
+            filename: "Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+            bytes: 11_520_258_240,
+            sha256: "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+        },
+    ],
+};
+
+const D1_ARTIFACTS: [Artifact; 38] = [
+    Artifact {
+        filename: "api.py",
+        bytes: 11_734,
+        sha256: "d57845b414b6766cd0410f0437080244320adebd4f9f031a03777acbec243d2a",
+    },
+    Artifact {
+        filename: "attention.py",
+        bytes: 19_450,
+        sha256: "2608cc3f48bc3f906b64244322df81de5a18cd1faa8243680713289d5540fd2c",
+    },
+    Artifact {
+        filename: "box.py",
+        bytes: 7_747,
+        sha256: "1a123160ce3c94c25074132407c41d553601a6d8cb7056c814397ad0718dd16f",
+    },
+    Artifact {
+        filename: "calibration.json",
+        bytes: 4_819,
+        sha256: "182270f679ee9b8ead5d2d3f37ea5f297839126baaced22e4cd57d48cfaf1772",
+    },
+    Artifact {
+        filename: "calibration.py",
+        bytes: 2_867,
+        sha256: "04243c3a2c1c727440184901dd60a4b4b04f72204dc577bd9f30b0ea3373d114",
+    },
+    Artifact {
+        filename: "chat_template.jinja",
+        bytes: 13_349,
+        sha256: "f421a240f2ef17f7b0991ec15411a99a2e4855c4a12f447c9587786626c6389c",
+    },
+    Artifact {
+        filename: "config.json",
+        bytes: 5_802,
+        sha256: "cebf53b6bb8835cefe9b415d9619c23398ab8326d6385ee80f98fef0caad7169",
+    },
+    Artifact {
+        filename: "configuration_lfm3.py",
+        bytes: 7_136,
+        sha256: "cd9e8499d5e764e058c7aa1bb62234a0592acdf086126bea36770eb9e45e48cf",
+    },
+    Artifact {
+        filename: "configuration_lfm3_omni.py",
+        bytes: 15_258,
+        sha256: "878d0650c9a790f479ddd3baea0a396cfd25dc55aaa9bf5d3ab2f76131ad7c7c",
+    },
+    Artifact {
+        filename: "configuration_lfm3_vl.py",
+        bytes: 9_892,
+        sha256: "d65e130693c7415a0b20b527e2c8df5322112cd8e7e4b3793348a2ddcd0343be",
+    },
+    Artifact {
+        filename: "depthwise.py",
+        bytes: 3_119,
+        sha256: "0e55c1d97227ebdb144503f1726b93693ea1232d8e9a98e4c60c044fbfdb6ce1",
+    },
+    Artifact {
+        filename: "feature_extraction_lfm3_omni.py",
+        bytes: 9_995,
+        sha256: "42198f768b862a2db219c3d1b8e950a0bcce95470c8aeeec968690ebbdf4c8b5",
+    },
+    Artifact {
+        filename: "grid.py",
+        bytes: 1_714,
+        sha256: "a5626b67094eda0a4a22d50e73346f3bc2f1b4b6eb6d95ba64333c6f71592eff",
+    },
+    Artifact {
+        filename: "image_processing_lfm3_vl.py",
+        bytes: 13_085,
+        sha256: "4f319e51f80051bce417db52df568a94ff3ea9a4527e1e0844f8ed3e21934b4b",
+    },
+    Artifact {
+        filename: "integrations_lfm3.py",
+        bytes: 8_739,
+        sha256: "4c443aab5945ef28298f7c4b58fb4c303dd9dec8fcb21adfca966b92e9caef00",
+    },
+    Artifact {
+        filename: "json_spans.py",
+        bytes: 2_060,
+        sha256: "91c4a6d585a58dfe7e06e4430f4516956f8143523a3e2de870bc8dd92ba20375",
+    },
+    Artifact {
+        filename: "lfm3.py",
+        bytes: 11_046,
+        sha256: "8cd91970a0af52dc6d65ca489a0a0a034eda5751002cf2c25abd143cff8725d7",
+    },
+    Artifact {
+        filename: "media.py",
+        bytes: 13_064,
+        sha256: "1b2c76ba9fa13e75bf8b66caa9294682e76fbf463fe56c13b4e1f47c96e81e8e",
+    },
+    Artifact {
+        filename: "model.safetensors",
+        bytes: 4_333_941_640,
+        sha256: "1553fff04c54377ff527d2016fc479425ef60a0b3bc7a2e61d32f80a75c32aaf",
+    },
+    Artifact {
+        filename: "modeling_d1.py",
+        bytes: 3_914,
+        sha256: "214d3477cef38e7831f2b4fb0250ace7fb1aeac5b02066fcfd5cc030c541fd72",
+    },
+    Artifact {
+        filename: "modeling_d1_lfm3_omni.py",
+        bytes: 413,
+        sha256: "be09e4292373fec960d322474a1012f9e7cd62b395d6cce16622a85a894cae6b",
+    },
+    Artifact {
+        filename: "modeling_lfm3.py",
+        bytes: 43_385,
+        sha256: "1617c42a7e3ccb97c810867536a8f6bb71f3543db00cafda9b3bd7a571ec72b9",
+    },
+    Artifact {
+        filename: "modeling_lfm3_omni.py",
+        bytes: 97_828,
+        sha256: "b3a606cc5acb711a3dffa4e7080aaa85fb6a290495b902de3c72e9e86fcd46a9",
+    },
+    Artifact {
+        filename: "modeling_lfm3_vl.py",
+        bytes: 46_052,
+        sha256: "c61dd6d90425d126de8402a9aa0a2a9d0241910100b719b8ab2bfee65e5e974f",
+    },
+    Artifact {
+        filename: "native_lfm3.py",
+        bytes: 1_573,
+        sha256: "b0ece17a725da726f6fee4f313080117d535b5d27862a4c6d603c830b4e73267",
+    },
+    Artifact {
+        filename: "native_lfm3_omni.py",
+        bytes: 2_027,
+        sha256: "8179abd5232c80b32eac06b9681ac0caef0c67a7c5171ada0ad543a5bba7e324",
+    },
+    Artifact {
+        filename: "native_lfm3_vl.py",
+        bytes: 1_383,
+        sha256: "51ba4dc522fff6f8583b86c5f25f427c34f3572056d993575ade336a9a453121",
+    },
+    Artifact {
+        filename: "parsing.py",
+        bytes: 16_157,
+        sha256: "0f0a05e7f2eee037f2e5ce1fefc984ff34824e07e7999120d94563a82642b54a",
+    },
+    Artifact {
+        filename: "pointer.py",
+        bytes: 7_700,
+        sha256: "53e7b403d5f9d6f24e18a3f08b4dd9e93fea6da1da7eaeea92d07a4700cfedb3",
+    },
+    Artifact {
+        filename: "processing_lfm3_omni.py",
+        bytes: 39_762,
+        sha256: "1f22969002efd3fbe010e47aaa85b77a40439c19d7d6a9807c861a71e2edf511",
+    },
+    Artifact {
+        filename: "processing_lfm3_vl.py",
+        bytes: 13_012,
+        sha256: "f4198f935ff6474cb1f44d5bdf02248f800a11eb7fc782dc1a168889b0b53da8",
+    },
+    Artifact {
+        filename: "processor_config.json",
+        bytes: 1_928,
+        sha256: "2288d34b7c0579593258b1c083de4ab8328a842fdb0190977363e573dbdcd0e5",
+    },
+    Artifact {
+        filename: "prompt.py",
+        bytes: 34_780,
+        sha256: "e9d40f98c36ab68b8e3c33fd00a77e58218460fdc88c96b5edeef793a260d20b",
+    },
+    Artifact {
+        filename: "runner.py",
+        bytes: 22_950,
+        sha256: "4c3ba0678df6b6176444a9280683f3b46275e741bd4c2fbbb4150f6d85dacf22",
+    },
+    Artifact {
+        filename: "slots.py",
+        bytes: 2_463,
+        sha256: "67adea5fb377a79832827c43054b4ce94de0fa48f5ba0a39e6f2867b7e59f373",
+    },
+    Artifact {
+        filename: "tokenizer.json",
+        bytes: 17_908_634,
+        sha256: "41927bd314d17d7d7fadb44e10cd0919f7b71528d7741596d8cbd15c6945ec44",
+    },
+    Artifact {
+        filename: "tokenizer_config.json",
+        bytes: 625,
+        sha256: "3cff70d801d7c2086ffa2979046051b2727f160acb2eaeb3a77512be41c6a29e",
+    },
+    Artifact {
+        filename: "video_processing_lfm3_vl.py",
+        bytes: 18_210,
+        sha256: "597ca93c1df97f746166b93f3431edec4da6d938a1b3a60a9bf9900e54ab4e93",
+    },
+];

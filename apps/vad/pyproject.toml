@@ -1,0 +1,25 @@
+[project]
+name = "ai-studio-vad"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi",
+    "numpy",
+    "onnxruntime",
+    "python-multipart",
+    "uvicorn[standard]",
+]
+
+[dependency-groups]
+dev = ["mypy", "ruff"]
+
+[tool.ruff]
+src = ["src"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["onnxruntime", "onnxruntime.*"]
+ignore_missing_imports = true

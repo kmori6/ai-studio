@@ -1,0 +1,45 @@
+[project]
+name = "ai-studio-vap"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi",
+    "maai==0.2.28",
+    "numpy",
+    "python-multipart",
+    "torch>=2.6",
+    "uvicorn[standard]",
+]
+
+[dependency-groups]
+dev = ["mypy", "ruff"]
+
+[tool.uv]
+environments = ["sys_platform == 'linux'"]
+override-dependencies = [
+    # The CPC model only uses CPU PyTorch. MaAI also ships GUI and ONNX tools.
+    "onnxruntime-gpu; sys_platform != 'linux'",
+    "pyqt5; sys_platform != 'linux'",
+    "pyqt5-qt5; sys_platform != 'linux'",
+    "pyqt5-sip; sys_platform != 'linux'",
+    "pyqtgraph; sys_platform != 'linux'",
+]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+src = ["src"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["maai", "maai.*"]
+ignore_missing_imports = true

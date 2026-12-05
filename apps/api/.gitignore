@@ -1,0 +1,3 @@
+# https://github.com/github/gitignore/blob/main/Rust.gitignore
+/target/
+**/*.rs.bk

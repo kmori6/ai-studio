@@ -1,0 +1,35 @@
+[project]
+name = "ai-studio-decision"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi",
+    "numpy",
+    "pillow",
+    "python-multipart",
+    "soundfile",
+    "torch==2.15.0+cu132",
+    "torchvision==0.29.2+cu132",
+    "transformers==5.19.0",
+    "uvicorn[standard]",
+]
+
+[dependency-groups]
+dev = ["mypy", "ruff"]
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch" }
+torchvision = { index = "pytorch" }
+
+[[tool.uv.index]]
+name = "pytorch"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = true

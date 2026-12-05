@@ -1,0 +1,243 @@
+import ChatBubbleOutlineRoundedIcon from "@mui/icons-material/ChatBubbleOutlineRounded";
+import GraphicEqRoundedIcon from "@mui/icons-material/GraphicEqRounded";
+import HeadsetMicRoundedIcon from "@mui/icons-material/HeadsetMicRounded";
+import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
+import MemoryRoundedIcon from "@mui/icons-material/MemoryRounded";
+import NorthEastRoundedIcon from "@mui/icons-material/NorthEastRounded";
+import RecordVoiceOverRoundedIcon from "@mui/icons-material/RecordVoiceOverRounded";
+import RuleRoundedIcon from "@mui/icons-material/RuleRounded";
+import SwapHorizRoundedIcon from "@mui/icons-material/SwapHorizRounded";
+import VolumeUpRoundedIcon from "@mui/icons-material/VolumeUpRounded";
+import {
+  Box,
+  Button,
+  Card,
+  CardActionArea,
+  CardContent,
+  Stack,
+  Typography,
+} from "@mui/material";
+import { Link, Outlet, useLocation } from "react-router-dom";
+
+export function Layout() {
+  const { pathname } = useLocation();
+  return (
+    <Box
+      sx={{
+        minHeight: "100dvh",
+        height: { md: "100dvh" },
+        display: { md: "grid" },
+        gridTemplateColumns: "204px minmax(0, 1fr)",
+        gridTemplateRows: { md: "minmax(0, 1fr)" },
+      }}
+    >
+      <Box
+        component="header"
+        sx={{
+          bgcolor: "background.paper",
+          borderRight: { md: 1 },
+          borderBottom: { xs: 1, md: 0 },
+          borderColor: "divider",
+          p: { xs: 1.5, md: 2 },
+          overflowY: { md: "auto" },
+        }}
+      >
+        <Stack
+          direction={{ xs: "row", md: "column" }}
+          spacing={{ xs: 1, md: 2.5 }}
+          sx={{
+            alignItems: { xs: "center", md: "stretch" },
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+          }}
+        >
+          <Stack
+            component={Link}
+            to="/"
+            direction="row"
+            spacing={1.25}
+            sx={{
+              alignItems: "center",
+              textDecoration: "none",
+              color: "text.primary",
+              width: "fit-content",
+            }}
+          >
+            <Box
+              component="img"
+              src={`${import.meta.env.BASE_URL}ai-studio.svg`}
+              alt=""
+              width={35}
+              height={35}
+              sx={{ display: "block", flexShrink: 0 }}
+            />
+            <Typography
+              sx={{
+                fontWeight: 800,
+                letterSpacing: "-.025em",
+                whiteSpace: "nowrap",
+              }}
+            >
+              AI Studio
+            </Typography>
+          </Stack>
+          <Stack
+            component="nav"
+            aria-label="メインメニュー"
+            direction={{ xs: "row", md: "column" }}
+            spacing={0.5}
+            sx={{ flexWrap: "wrap" }}
+          >
+            {[
+              { href: "/", title: "ホーム", Icon: HomeRoundedIcon },
+              ...features,
+              { href: "/models", title: "モデル管理", Icon: MemoryRoundedIcon },
+            ].map(({ href, title, Icon }) => (
+              <Button
+                key={href}
+                component={Link}
+                to={href}
+                aria-current={pathname === href ? "page" : undefined}
+                startIcon={<Icon />}
+                sx={{
+                  justifyContent: "flex-start",
+                  bgcolor: pathname === href ? "primary.light" : undefined,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {title}
+              </Button>
+            ))}
+          </Stack>
+        </Stack>
+      </Box>
+      <Box
+        component="main"
+        sx={{
+          width: "100%",
+          maxWidth: 1380,
+          mx: "auto",
+          px: { xs: 1.5, sm: 2, lg: 3 },
+          py: { xs: 2, md: 2.5 },
+          minWidth: 0,
+          minHeight: 0,
+          overflowY: { md: "auto" },
+        }}
+      >
+        <Outlet />
+      </Box>
+    </Box>
+  );
+}
+
+const features = [
+  {
+    href: "/asr",
+    title: "音声認識",
+    model: "Nemotron 3.5 ASR · 0.6B",
+    description: "マイクや音声ファイルで文字起こしを試す。",
+    Icon: GraphicEqRoundedIcon,
+  },
+  {
+    href: "/tts",
+    title: "音声合成",
+    model: "Irodori-TTS-v4.1-Small",
+    description: "文章を読み上げ、声質や話し方を調整する。",
+    Icon: VolumeUpRoundedIcon,
+  },
+  {
+    href: "/vad",
+    title: "VAD",
+    model: "Silero VAD v6.3",
+    description: "波形の発話区間やマイクの発話状態を確認する。",
+    Icon: RecordVoiceOverRoundedIcon,
+  },
+  {
+    href: "/vap",
+    title: "VAP",
+    model: "MaAI · 日本語 MC-VAP",
+    description: "二人の音声から次の発話を予測する。",
+    Icon: SwapHorizRoundedIcon,
+  },
+  {
+    href: "/decision",
+    title: "Decision",
+    model: "LiquidAI d1-Omni-2B",
+    description: "テキスト・音声・画像から、分類や値の抽出を試す。",
+    Icon: RuleRoundedIcon,
+  },
+  {
+    href: "/full-duplex",
+    title: "フルデュプレックス",
+    model: "Haru-4B / GPT-Live-1.1",
+    description: "AI と音声で通話し、相槌や割り込みを試す。",
+    Icon: HeadsetMicRoundedIcon,
+  },
+  {
+    href: "/llm",
+    title: "LLM",
+    model: "Qwen4-35B-A3B / GPT-6 Luna",
+    description: "ローカルと OpenAI のモデルとテキストで会話する。",
+    Icon: ChatBubbleOutlineRoundedIcon,
+  },
+];
+
+export function StudioHome() {
+  return (
+    <Stack spacing={1.5}>
+      <Typography variant="h1">AI Studio</Typography>
+      <Box
+        sx={{
+          display: "grid",
+          gap: 1.25,
+          gridTemplateColumns: {
+            xs: "minmax(0, 1fr)",
+            sm: "repeat(2, minmax(0, 1fr))",
+            lg: "repeat(3, minmax(0, 1fr))",
+          },
+        }}
+      >
+        {features.map(({ href, title, model, description, Icon }) => (
+          <Card key={href}>
+            <CardActionArea component={Link} to={href} sx={{ height: "100%" }}>
+              <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{ alignItems: "center" }}
+                >
+                  <Box
+                    sx={{
+                      display: "grid",
+                      placeItems: "center",
+                      p: 0.75,
+                      borderRadius: 2,
+                      color: "primary.main",
+                      bgcolor: "primary.light",
+                    }}
+                  >
+                    <Icon />
+                  </Box>
+                  <Box sx={{ flex: 1 }}>
+                    <Typography variant="h2">{title}</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {model}
+                    </Typography>
+                  </Box>
+                  <NorthEastRoundedIcon fontSize="small" color="primary" />
+                </Stack>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ mt: 1 }}
+                >
+                  {description}
+                </Typography>
+              </CardContent>
+            </CardActionArea>
+          </Card>
+        ))}
+      </Box>
+    </Stack>
+  );
+}

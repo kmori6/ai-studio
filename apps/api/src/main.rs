@@ -1,0 +1,128 @@
+mod application;
+mod domain;
+mod infrastructure;
+mod presentation;
+
+use anyhow::Result;
+use application::{ManagedService, Studio};
+use domain::model::{D1, HARU, IRODORI, Model, NEMOTRON, QWEN, Service};
+use infrastructure::{
+    compose::{
+        ASR_HTTP, ASR_WS, Compose, DECISION_HTTP, FULL_DUPLEX_CLOUD_HTTP, LLM_CLOUD_HTTP,
+        OnDemandCompose, VAD_HTTP, VAP_HTTP,
+    },
+    model_store::ModelFolder,
+};
+use presentation::State;
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()?;
+    let token = uuid::Uuid::new_v4().simple().to_string();
+    let http = reqwest::Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()?;
+    let downloads = reqwest::Client::builder()
+        .https_only(true)
+        .connect_timeout(Duration::from_secs(15))
+        .read_timeout(Duration::from_secs(45))
+        .build()?;
+    let managed = |service: Service, model: &'static Model, env: &str, default: &str| {
+        let model_dir =
+            root.join(std::env::var_os(env).map_or_else(|| PathBuf::from(default), PathBuf::from));
+        ManagedService {
+            model,
+            runtime: Box::new(Compose {
+                service,
+                root: root.clone(),
+                model_dir: model_dir.clone(),
+                http: http.clone(),
+                token: token.clone(),
+            }),
+            files: Box::new(ModelFolder::new(model_dir, model, downloads.clone())),
+        }
+    };
+    let studio = Arc::new(Studio::new(
+        managed(
+            Service::Asr,
+            &NEMOTRON,
+            "STUDIO_MODEL_DIR",
+            "apps/asr/models",
+        ),
+        managed(
+            Service::Tts,
+            &IRODORI,
+            "STUDIO_TTS_MODEL_DIR",
+            "apps/tts/models",
+        ),
+        managed(
+            Service::Decision,
+            &D1,
+            "STUDIO_DECISION_MODEL_DIR",
+            "apps/decision/models",
+        ),
+        managed(
+            Service::FullDuplex,
+            &HARU,
+            "STUDIO_FULL_DUPLEX_MODEL_DIR",
+            "apps/full-duplex/models",
+        ),
+        managed(
+            Service::Llm,
+            &QWEN,
+            "STUDIO_LLM_MODEL_DIR",
+            "apps/llm/models",
+        ),
+    ));
+    let app = presentation::router(State {
+        studio,
+        asr_http: ASR_HTTP,
+        asr_ws: ASR_WS,
+        decision_http: DECISION_HTTP,
+        full_duplex_cloud: Arc::new(OnDemandCompose {
+            root: root.clone(),
+            service: "full-duplex-cloud",
+            origin: FULL_DUPLEX_CLOUD_HTTP,
+            token_env: "STUDIO_FULL_DUPLEX_TOKEN",
+            startup: tokio::sync::Mutex::new(()),
+        }),
+        llm_cloud: Arc::new(OnDemandCompose {
+            root: root.clone(),
+            service: "llm-cloud",
+            origin: LLM_CLOUD_HTTP,
+            token_env: "STUDIO_LLM_TOKEN",
+            startup: tokio::sync::Mutex::new(()),
+        }),
+        vad: Arc::new(OnDemandCompose {
+            root: root.clone(),
+            service: "vad",
+            origin: VAD_HTTP,
+            token_env: "STUDIO_VAD_TOKEN",
+            startup: tokio::sync::Mutex::new(()),
+        }),
+        vap: Arc::new(OnDemandCompose {
+            root,
+            service: "vap",
+            origin: VAP_HTTP,
+            token_env: "STUDIO_VAP_TOKEN",
+            startup: tokio::sync::Mutex::new(()),
+        }),
+        internal_token: token,
+        http,
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:8790").await?;
+    eprintln!(
+        "AI Studio API listening at http://{}",
+        listener.local_addr()?
+    );
+    axum::serve(listener, app).await?;
+    Ok(())
+}

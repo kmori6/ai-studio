@@ -1,0 +1,4 @@
+# https://github.com/github/gitignore/blob/main/Node.gitignore
+node_modules/
+dist/
+*.tsbuildinfo
