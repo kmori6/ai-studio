@@ -1,4 +1,4 @@
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Service {
     Asr,
     Tts,
@@ -7,10 +7,11 @@ pub enum Service {
     Decision,
     FullDuplex,
     Llm,
+    Ocr,
 }
 
 impl Service {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Asr,
         Self::Tts,
         Self::Translation,
@@ -18,6 +19,7 @@ impl Service {
         Self::Decision,
         Self::FullDuplex,
         Self::Llm,
+        Self::Ocr,
     ];
 
     pub fn slug(self) -> &'static str {
@@ -29,6 +31,7 @@ impl Service {
             Self::Decision => "decision",
             Self::FullDuplex => "full-duplex",
             Self::Llm => "llm",
+            Self::Ocr => "ocr",
         }
     }
 
@@ -192,6 +195,161 @@ pub static TEXT_TRANSLATION: Model = Model {
             filename: "tokenizer_config.json",
             bytes: 165_815,
             sha256: "53bd8581b601a8ee9caefeb988207de50b3fc0b733295bdf5ad68dec4cc0b07c",
+        },
+    ],
+};
+
+pub static PADDLE_OCR: Model = Model {
+    id: "PaddlePaddle/PaddleOCR-VL-1.8",
+    label: "PaddleOCR-VL-1.8",
+    source: "",
+    bundle: Some("paddleocr-vl-1.8"),
+    artifact_urls: &[
+        (
+            "recognition/model.safetensors",
+            "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8/resolve/ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f/model.safetensors",
+        ),
+        (
+            "recognition/added_tokens.json",
+            "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8/resolve/ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f/added_tokens.json",
+        ),
+        (
+            "recognition/chat_template.jinja",
+            "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8/resolve/ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f/chat_template.jinja",
+        ),
+        (
+            "recognition/config.json",
+            "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8/resolve/ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f/config.json",
+        ),
+        (
+            "recognition/generation_config.json",
+            "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8/resolve/ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f/generation_config.json",
+        ),
+        (
+            "recognition/inference.yml",
+            "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8/resolve/ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f/inference.yml",
+        ),
+        (
+            "recognition/preprocessor_config.json",
+            "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8/resolve/ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f/preprocessor_config.json",
+        ),
+        (
+            "recognition/processor_config.json",
+            "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8/resolve/ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f/processor_config.json",
+        ),
+        (
+            "recognition/special_tokens_map.json",
+            "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8/resolve/ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f/special_tokens_map.json",
+        ),
+        (
+            "recognition/tokenizer.json",
+            "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8/resolve/ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f/tokenizer.json",
+        ),
+        (
+            "recognition/tokenizer.model",
+            "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8/resolve/ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f/tokenizer.model",
+        ),
+        (
+            "recognition/tokenizer_config.json",
+            "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8/resolve/ca6cbfe01cd8f7a226fdc4d0fcfed35f81695e0f/tokenizer_config.json",
+        ),
+        (
+            "layout/config.json",
+            "https://huggingface.co/PaddlePaddle/PP-DocLayoutV4_safetensors/resolve/129c3f7aa406953441d56d443ac6883733d69f24/config.json",
+        ),
+        (
+            "layout/model.safetensors",
+            "https://huggingface.co/PaddlePaddle/PP-DocLayoutV4_safetensors/resolve/129c3f7aa406953441d56d443ac6883733d69f24/model.safetensors",
+        ),
+        (
+            "layout/inference.yml",
+            "https://huggingface.co/PaddlePaddle/PP-DocLayoutV4_safetensors/resolve/129c3f7aa406953441d56d443ac6883733d69f24/inference.yml",
+        ),
+        (
+            "layout/preprocessor_config.json",
+            "https://huggingface.co/PaddlePaddle/PP-DocLayoutV4_safetensors/resolve/129c3f7aa406953441d56d443ac6883733d69f24/preprocessor_config.json",
+        ),
+    ],
+    artifacts: &[
+        Artifact {
+            filename: "recognition/model.safetensors",
+            bytes: 1_917_255_968,
+            sha256: "f81de9c1db9fa5efcc0e7b330ae139303293706c071bbaeea2b0e8cd21c66b61",
+        },
+        Artifact {
+            filename: "recognition/added_tokens.json",
+            bytes: 25_435,
+            sha256: "d6c4f5455c5a5f4fe27fc12fcb48e1823829ace3cf43c64fd9f08199e0c91a73",
+        },
+        Artifact {
+            filename: "recognition/chat_template.jinja",
+            bytes: 1_474,
+            sha256: "2f27812dab7f333e471884e0c803d807f11953d5453140dfb1aaba234f872bc8",
+        },
+        Artifact {
+            filename: "recognition/config.json",
+            bytes: 2_059,
+            sha256: "42782b69dc7472529b587092206886bee34a46dfa20f26310d66a2d9e66090d8",
+        },
+        Artifact {
+            filename: "recognition/generation_config.json",
+            bytes: 133,
+            sha256: "f688e88f7f102d267e2d4b774b521f019f92ad279ad4b9cfbf7d1fd9f6abd28c",
+        },
+        Artifact {
+            filename: "recognition/inference.yml",
+            bytes: 43,
+            sha256: "3e94fc4aa69fefdab01d6b7c42dc6e36826650de362354583c7d24f3d56477f8",
+        },
+        Artifact {
+            filename: "recognition/preprocessor_config.json",
+            bytes: 641,
+            sha256: "111872ab1e8bb7fd040ac5087bfced7ab8f011f02139b088cba294964c3b1d0e",
+        },
+        Artifact {
+            filename: "recognition/processor_config.json",
+            bytes: 137,
+            sha256: "1568858960a9760c54431dae693a6152e601ff55cdf6d2eab97a4a99958faea0",
+        },
+        Artifact {
+            filename: "recognition/special_tokens_map.json",
+            bytes: 1_152,
+            sha256: "215bf3a1b155fafe3497f8790bedf280af92d29c2f0286c2f87a5c78baff8f7c",
+        },
+        Artifact {
+            filename: "recognition/tokenizer.json",
+            bytes: 11_189_060,
+            sha256: "c8a215a59183d0d0781adc33bacd3ce6162716f7fd568fb30234a74d69803a7d",
+        },
+        Artifact {
+            filename: "recognition/tokenizer.model",
+            bytes: 1_614_363,
+            sha256: "34ef7db83df785924fb83d7b887b6e822a031c56e15cff40aaf9b982988180df",
+        },
+        Artifact {
+            filename: "recognition/tokenizer_config.json",
+            bytes: 186_948,
+            sha256: "60a639c9e6933f4b4f14fa53a57bc15eb3d14ea6909637577582c27975d37c23",
+        },
+        Artifact {
+            filename: "layout/config.json",
+            bytes: 4_811,
+            sha256: "e127db48760be55219b4873cd0e01e2284f4a6539193967b50dbf81014cf0aae",
+        },
+        Artifact {
+            filename: "layout/model.safetensors",
+            bytes: 137_713_624,
+            sha256: "93a2f6c7a0bdfe5c1d362d8494f042529fe62418967adeaa9126450a48cc38ee",
+        },
+        Artifact {
+            filename: "layout/inference.yml",
+            bytes: 1_482,
+            sha256: "12073ce49d0f7c96fc5ad5ebda2098267913b6b4a21fe453a9085765034ee408",
+        },
+        Artifact {
+            filename: "layout/preprocessor_config.json",
+            bytes: 323,
+            sha256: "48755e11ce7ce77d0a9438cc85d1f2350ec3d37d2fbacff82f38e0150d747f29",
         },
     ],
 };

@@ -19,6 +19,10 @@ const TranslationPage = lazy(async () => ({
     .TranslationPage,
 }));
 
+const OcrPage = lazy(async () => ({
+  default: (await import("../features/ocr/ocr-page")).OcrPage,
+}));
+
 const VadPage = lazy(async () => ({
   default: (await import("../features/vad/vad-page")).VadPage,
 }));
@@ -84,6 +88,18 @@ createRoot(root).render(
                   }
                 >
                   <TranslationPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="ocr"
+              element={
+                <Suspense
+                  fallback={
+                    <LinearProgress aria-label="OCR 画面を読み込み中" />
+                  }
+                >
+                  <OcrPage />
                 </Suspense>
               }
             />

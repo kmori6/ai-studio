@@ -3,6 +3,7 @@ mod cloud;
 mod full_duplex;
 mod llm;
 mod local;
+mod ocr;
 mod socket;
 mod translation;
 mod tts;
@@ -55,6 +56,7 @@ pub fn router(state: State) -> Router {
         .merge(full_duplex::router())
         .merge(llm::router())
         .merge(tts::router())
+        .merge(ocr::router())
         .merge(translation::router())
         .merge(vad::router())
         .merge(vap::router())

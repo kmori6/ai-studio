@@ -4,7 +4,7 @@
 
 ## 起動
 
-1. 試したい機能をセットアップします。 [音声認識](apps/asr/README.md) · [音声合成](apps/tts/README.md) · [翻訳](apps/translation/README.md) · [VAD](apps/vad/README.md) · [VAP](apps/vap/README.md) · [Decision](apps/decision/README.md) · [フルデュプレックス](apps/full-duplex/README.md) · [LLM](apps/llm/README.md)
+1. 試したい機能をセットアップします。 [音声認識](apps/asr/README.md) · [音声合成](apps/tts/README.md) · [翻訳](apps/translation/README.md) · [OCR](apps/ocr/README.md) · [VAD](apps/vad/README.md) · [VAP](apps/vap/README.md) · [Decision](apps/decision/README.md) · [フルデュプレックス](apps/full-duplex/README.md) · [LLM](apps/llm/README.md)
 2. `apps/api` から管理 API を起動します。
 
    ```sh

@@ -20,6 +20,7 @@ import {
 } from "@mui/material";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
+import { submitOnEnter } from "../../lib/submit-on-enter";
 import { type Mode, streamChat } from "./chat-api";
 import { LocalSettings } from "./local-settings";
 import { parseSettings, preset } from "./settings";
@@ -418,7 +419,13 @@ export function LlmPage() {
                     draft: event.target.value,
                   }))
                 }
-                slotProps={{ htmlInput: { maxLength: 32_000 } }}
+                onKeyDown={submitOnEnter}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 32_000,
+                    "aria-describedby": "llm-message-shortcuts",
+                  },
+                }}
                 disabled={busy}
               />
               {busy ? (
@@ -444,6 +451,13 @@ export function LlmPage() {
                 </Button>
               )}
             </Stack>
+            <Typography
+              id="llm-message-shortcuts"
+              variant="caption"
+              color="text.secondary"
+            >
+              Enter で送信 · Shift+Enter で改行
+            </Typography>
           </Stack>
         </Paper>
         <Accordion

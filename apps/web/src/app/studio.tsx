@@ -1,4 +1,5 @@
 import ChatBubbleOutlineRoundedIcon from "@mui/icons-material/ChatBubbleOutlineRounded";
+import DocumentScannerOutlinedIcon from "@mui/icons-material/DocumentScannerOutlined";
 import GraphicEqRoundedIcon from "@mui/icons-material/GraphicEqRounded";
 import HeadsetMicRoundedIcon from "@mui/icons-material/HeadsetMicRounded";
 import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
@@ -133,6 +134,20 @@ export function Layout() {
 
 const features = [
   {
+    href: "/llm",
+    title: "LLM",
+    model: "Qwen4-35B-A3B / GPT-6 Luna",
+    description: "ローカルと OpenAI のモデルとテキストで会話する。",
+    Icon: ChatBubbleOutlineRoundedIcon,
+  },
+  {
+    href: "/decision",
+    title: "Decision",
+    model: "LiquidAI d1-Omni-2B / GPT-6 Luna",
+    description: "テキスト・音声・画像から、分類や値の抽出を試す。",
+    Icon: RuleRoundedIcon,
+  },
+  {
     href: "/asr",
     title: "音声認識",
     model: "Nemotron 3.5 ASR / GPT-Transcribe",
@@ -154,6 +169,20 @@ const features = [
     Icon: TranslateRoundedIcon,
   },
   {
+    href: "/full-duplex",
+    title: "フルデュプレックス",
+    model: "Haru-4B / GPT-Live-1.1",
+    description: "AI と音声で通話し、相槌や割り込みを試す。",
+    Icon: HeadsetMicRoundedIcon,
+  },
+  {
+    href: "/ocr",
+    title: "OCR",
+    model: "PaddleOCR-VL-1.8",
+    description: "画像や PDF から本文・表・数式を読み取る。",
+    Icon: DocumentScannerOutlinedIcon,
+  },
+  {
     href: "/vad",
     title: "VAD",
     model: "Silero VAD v6.3",
@@ -166,27 +195,6 @@ const features = [
     model: "MaAI · 日本語 MC-VAP",
     description: "二人の音声から次の発話を予測する。",
     Icon: SwapHorizRoundedIcon,
-  },
-  {
-    href: "/decision",
-    title: "Decision",
-    model: "LiquidAI d1-Omni-2B / GPT-6 Luna",
-    description: "テキスト・音声・画像から、分類や値の抽出を試す。",
-    Icon: RuleRoundedIcon,
-  },
-  {
-    href: "/full-duplex",
-    title: "フルデュプレックス",
-    model: "Haru-4B / GPT-Live-1.1",
-    description: "AI と音声で通話し、相槌や割り込みを試す。",
-    Icon: HeadsetMicRoundedIcon,
-  },
-  {
-    href: "/llm",
-    title: "LLM",
-    model: "Qwen4-35B-A3B / GPT-6 Luna",
-    description: "ローカルと OpenAI のモデルとテキストで会話する。",
-    Icon: ChatBubbleOutlineRoundedIcon,
   },
 ];
 

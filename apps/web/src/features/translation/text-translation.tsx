@@ -13,6 +13,7 @@ import {
 } from "@mui/material";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { checkResponse } from "../../lib/api";
+import { submitOnEnter } from "../../lib/submit-on-enter";
 import { japanese, textLanguages } from "./text-languages";
 
 const maxCharacters = 4000;
@@ -113,12 +114,13 @@ export function TextTranslation({
               label="原文"
               value={source}
               onChange={(event) => setSource(event.target.value)}
+              onKeyDown={submitOnEnter}
               multiline
               minRows={4}
               maxRows={7}
               disabled={pending}
               slotProps={{ htmlInput: { maxLength: maxCharacters } }}
-              helperText={`${source.length.toLocaleString("ja-JP")} / 4,000 文字`}
+              helperText={`Enter で翻訳 · Shift+Enter で改行 · ${source.length.toLocaleString("ja-JP")} / 4,000 文字`}
             />
             {error && <Alert severity="error">{error}</Alert>}
             <Button

@@ -377,3 +377,33 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+
+  ocr:
+    profiles: [ocr]
+    platform: linux/amd64
+    build:
+      context: ./apps/ocr
+      dockerfile: docker/Dockerfile
+    environment:
+      STUDIO_OCR_MODEL_PATH: "/models/${STUDIO_OCR_MODEL_BUNDLE:-paddleocr-vl-1.8}"
+      STUDIO_OCR_TOKEN: "${STUDIO_OCR_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8806:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_OCR_MODEL_DIR:-./apps/ocr/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

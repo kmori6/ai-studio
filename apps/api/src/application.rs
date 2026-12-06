@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use anyhow::Result;
@@ -91,48 +92,26 @@ pub struct ManagedService {
 }
 
 pub struct Studio {
-    asr: ManagedService,
-    tts: ManagedService,
-    translation: ManagedService,
-    text_translation: ManagedService,
-    decision: ManagedService,
-    full_duplex: ManagedService,
-    llm: ManagedService,
+    services: HashMap<Service, ManagedService>,
     operation: Arc<Mutex<Option<ActiveService>>>,
 }
 
 impl Studio {
-    pub fn new(
-        asr: ManagedService,
-        tts: ManagedService,
-        translation: ManagedService,
-        text_translation: ManagedService,
-        decision: ManagedService,
-        full_duplex: ManagedService,
-        llm: ManagedService,
-    ) -> Self {
+    pub fn new(services: [(Service, ManagedService); Service::ALL.len()]) -> Self {
+        let services: HashMap<_, _> = services.into_iter().collect();
+        assert!(
+            Service::ALL
+                .iter()
+                .all(|service| services.contains_key(service))
+        );
         Self {
-            asr,
-            tts,
-            translation,
-            text_translation,
-            decision,
-            full_duplex,
-            llm,
+            services,
             operation: Arc::new(Mutex::new(None)),
         }
     }
 
     fn managed(&self, service: Service) -> &ManagedService {
-        match service {
-            Service::Asr => &self.asr,
-            Service::Tts => &self.tts,
-            Service::Translation => &self.translation,
-            Service::TextTranslation => &self.text_translation,
-            Service::Decision => &self.decision,
-            Service::FullDuplex => &self.full_duplex,
-            Service::Llm => &self.llm,
-        }
+        &self.services[&service]
     }
 
     pub async fn status(&self, service: Service) -> RuntimeState {

@@ -6,7 +6,8 @@ mod presentation;
 use anyhow::Result;
 use application::{ManagedService, Studio};
 use domain::model::{
-    D1, HARU, IRODORI, Model, NEMOTRON, QWEN, SPEECH_TRANSLATION, Service, TEXT_TRANSLATION,
+    D1, HARU, IRODORI, Model, NEMOTRON, PADDLE_OCR, QWEN, SPEECH_TRANSLATION, Service,
+    TEXT_TRANSLATION,
 };
 use infrastructure::{
     compose::{
@@ -40,19 +41,22 @@ async fn main() -> Result<()> {
     let managed = |service: Service, model: &'static Model, env: &str, default: &str| {
         let model_dir =
             root.join(std::env::var_os(env).map_or_else(|| PathBuf::from(default), PathBuf::from));
-        ManagedService {
-            model,
-            runtime: Box::new(Compose {
-                service,
-                root: root.clone(),
-                model_dir: model_dir.clone(),
-                http: http.clone(),
-                token: token.clone(),
-            }),
-            files: Box::new(ModelFolder::new(model_dir, model, downloads.clone())),
-        }
+        (
+            service,
+            ManagedService {
+                model,
+                runtime: Box::new(Compose {
+                    service,
+                    root: root.clone(),
+                    model_dir: model_dir.clone(),
+                    http: http.clone(),
+                    token: token.clone(),
+                }),
+                files: Box::new(ModelFolder::new(model_dir, model, downloads.clone())),
+            },
+        )
     };
-    let studio = Arc::new(Studio::new(
+    let studio = Arc::new(Studio::new([
         managed(
             Service::Asr,
             &NEMOTRON,
@@ -95,7 +99,13 @@ async fn main() -> Result<()> {
             "STUDIO_LLM_MODEL_DIR",
             "apps/llm/models",
         ),
-    ));
+        managed(
+            Service::Ocr,
+            &PADDLE_OCR,
+            "STUDIO_OCR_MODEL_DIR",
+            "apps/ocr/models",
+        ),
+    ]));
     let app = presentation::router(State {
         studio,
         asr_http: ASR_HTTP,

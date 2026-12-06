@@ -24,7 +24,8 @@ type ModelState = {
     | "text-translation"
     | "decision"
     | "full-duplex"
-    | "llm";
+    | "llm"
+    | "ocr";
   id: string;
   label: string;
   bytes: number;
