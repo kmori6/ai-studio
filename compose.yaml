@@ -262,3 +262,85 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+
+  asr-cloud:
+    profiles: [asr-cloud]
+    build:
+      context: ./apps/asr
+      dockerfile: docker/cloud.Dockerfile
+    env_file:
+      - path: ./apps/asr/.env
+        required: false
+    environment:
+      STUDIO_ASR_TOKEN: "${STUDIO_ASR_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8801:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  translation-cloud:
+    profiles: [translation-cloud]
+    build:
+      context: ./apps/translation
+      dockerfile: docker/Dockerfile
+    env_file:
+      - path: ./apps/translation/.env
+        required: false
+    environment:
+      STUDIO_TRANSLATION_TOKEN: "${STUDIO_TRANSLATION_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8802:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  decision-cloud:
+    profiles: [decision-cloud]
+    build:
+      context: ./apps/decision
+      dockerfile: docker/cloud.Dockerfile
+    env_file:
+      - path: ./apps/decision/.env
+        required: false
+    environment:
+      STUDIO_DECISION_TOKEN: "${STUDIO_DECISION_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8803:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  translation:
+    profiles: [translation]
+    platform: linux/amd64
+    build:
+      context: ./apps/translation
+      dockerfile: docker/local.Dockerfile
+    environment:
+      TORCHINDUCTOR_CACHE_DIR: /tmp/torchinductor
+      STUDIO_TRANSLATION_MODEL_PATH: "/models/${STUDIO_TRANSLATION_MODEL_BUNDLE:-whisper-large-v3}"
+      STUDIO_TRANSLATION_TOKEN: "${STUDIO_TRANSLATION_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8804:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_TRANSLATION_MODEL_DIR:-./apps/translation/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

@@ -1,4 +1,12 @@
-/models/
+# https://github.com/github/gitignore/blob/main/Python.gitignore
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+dist/
+
+models/
 *.gguf
 *.gguf.part
 *.nemo

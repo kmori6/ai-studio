@@ -1,0 +1,12 @@
+[project]
+name = "ai-studio-translation-cloud"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["fastapi", "uvicorn[standard]"]
+
+[dependency-groups]
+dev = ["mypy", "ruff"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true

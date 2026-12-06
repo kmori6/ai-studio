@@ -13,7 +13,7 @@ use crate::{
     application::InferenceService,
     domain::{
         asr::AsrProfile,
-        model::{D1, HARU, IRODORI, NEMOTRON, QWEN, Service},
+        model::{D1, HARU, IRODORI, NEMOTRON, QWEN, SPEECH_TRANSLATION, Service},
     },
 };
 
@@ -29,6 +29,7 @@ pub const VAD_HTTP: &str = "http://127.0.0.1:8797";
 pub const VAD_WS: &str = "ws://127.0.0.1:8797";
 pub const VAP_HTTP: &str = "http://127.0.0.1:8798";
 pub const VAP_WS: &str = "ws://127.0.0.1:8798";
+pub const TRANSLATION_HTTP: &str = "http://127.0.0.1:8804";
 pub const TTS_HTTP: &str = "http://127.0.0.1:8799";
 
 fn compose_command(root: &Path) -> Command {
@@ -116,6 +117,7 @@ impl Compose {
         match self.service {
             Service::Asr => ASR_HTTP,
             Service::Tts => TTS_HTTP,
+            Service::Translation => TRANSLATION_HTTP,
             Service::Decision => DECISION_HTTP,
             Service::FullDuplex => FULL_DUPLEX_HTTP,
             Service::Llm => LLM_HTTP,
@@ -142,6 +144,15 @@ impl Compose {
                     IRODORI.bundle.expect("Irodori model bundle"),
                 )
                 .env("STUDIO_TTS_TOKEN", &self.token),
+            Service::Translation => command
+                .env("STUDIO_TRANSLATION_MODEL_DIR", &self.model_dir)
+                .env(
+                    "STUDIO_TRANSLATION_MODEL_BUNDLE",
+                    SPEECH_TRANSLATION
+                        .bundle
+                        .expect("Speech translation model bundle"),
+                )
+                .env("STUDIO_TRANSLATION_TOKEN", &self.token),
             Service::Decision => command
                 .env("STUDIO_DECISION_MODEL_DIR", &self.model_dir)
                 .env(
@@ -190,7 +201,7 @@ impl InferenceService for Compose {
         let (protected, seconds) = match self.service {
             Service::Asr => ("/v1/models", 45),
             Service::Tts | Service::Decision => ("/health", 120),
-            Service::FullDuplex => ("/health", 180),
+            Service::FullDuplex | Service::Translation => ("/health", 180),
             Service::Llm => ("/v1/models", 180),
         };
         let wait = async {

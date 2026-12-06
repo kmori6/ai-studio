@@ -5,7 +5,7 @@ mod presentation;
 
 use anyhow::Result;
 use application::{ManagedService, Studio};
-use domain::model::{D1, HARU, IRODORI, Model, NEMOTRON, QWEN, Service};
+use domain::model::{D1, HARU, IRODORI, Model, NEMOTRON, QWEN, SPEECH_TRANSLATION, Service};
 use infrastructure::{
     compose::{
         ASR_HTTP, ASR_WS, Compose, DECISION_HTTP, FULL_DUPLEX_CLOUD_HTTP, LLM_CLOUD_HTTP,
@@ -64,6 +64,12 @@ async fn main() -> Result<()> {
             "apps/tts/models",
         ),
         managed(
+            Service::Translation,
+            &SPEECH_TRANSLATION,
+            "STUDIO_TRANSLATION_MODEL_DIR",
+            "apps/translation/models",
+        ),
+        managed(
             Service::Decision,
             &D1,
             "STUDIO_DECISION_MODEL_DIR",
@@ -87,6 +93,27 @@ async fn main() -> Result<()> {
         asr_http: ASR_HTTP,
         asr_ws: ASR_WS,
         decision_http: DECISION_HTTP,
+        asr_cloud: Arc::new(OnDemandCompose {
+            root: root.clone(),
+            service: "asr-cloud",
+            origin: "http://127.0.0.1:8801",
+            token_env: "STUDIO_ASR_TOKEN",
+            startup: tokio::sync::Mutex::new(()),
+        }),
+        translation_cloud: Arc::new(OnDemandCompose {
+            root: root.clone(),
+            service: "translation-cloud",
+            origin: "http://127.0.0.1:8802",
+            token_env: "STUDIO_TRANSLATION_TOKEN",
+            startup: tokio::sync::Mutex::new(()),
+        }),
+        decision_cloud: Arc::new(OnDemandCompose {
+            root: root.clone(),
+            service: "decision-cloud",
+            origin: "http://127.0.0.1:8803",
+            token_env: "STUDIO_DECISION_TOKEN",
+            startup: tokio::sync::Mutex::new(()),
+        }),
         full_duplex_cloud: Arc::new(OnDemandCompose {
             root: root.clone(),
             service: "full-duplex-cloud",

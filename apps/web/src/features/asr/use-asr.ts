@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  decodeFile,
+  fileSampleRate,
+  recordFile,
+  streamFile,
+  streamingRate,
+} from "../../lib/audio-input";
+import {
   attachMicrophone,
   captureMicrophone,
   stopTracks,
 } from "../../lib/microphone";
+import { realtimeSampleRate } from "../../lib/pcm-session";
 import {
   openStream,
   type RuntimeState,
@@ -12,13 +20,7 @@ import {
   transcribe,
   type Word,
 } from "./api";
-import {
-  decodeFile,
-  fileSampleRate,
-  recordFile,
-  streamFile,
-  streamingRate,
-} from "./audio";
+import { type CloudSettings, openCloudStream, transcribeCloud } from "./cloud";
 import type { Mode, Settings } from "./settings";
 
 type Phase =
@@ -37,7 +39,8 @@ type Result = {
 };
 const emptyResult: Result = { text: "", words: [] };
 
-export function useAsr(settings: Settings) {
+export function useAsr(settings: Settings, cloud: CloudSettings | null) {
+  const isCloud = cloud !== null;
   const active = useRef<AbortController | null>(null);
   const stopCapture = useRef<(() => void) | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -50,14 +53,18 @@ export function useAsr(settings: Settings) {
   const [runtime, setRuntime] = useState<RuntimeState | null>(null);
   const [releasing, setReleasing] = useState(false);
 
-  const readRuntime = useCallback(async (signal?: AbortSignal) => {
-    try {
-      const status = await runtimeState(signal);
-      if (!signal?.aborted) setRuntime(status);
-    } catch {
-      if (!signal?.aborted) setRuntime(null);
-    }
-  }, []);
+  const readRuntime = useCallback(
+    async (signal?: AbortSignal) => {
+      if (isCloud) return;
+      try {
+        const status = await runtimeState(signal);
+        if (!signal?.aborted) setRuntime(status);
+      } catch {
+        if (!signal?.aborted) setRuntime(null);
+      }
+    },
+    [isCloud],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -100,7 +107,7 @@ export function useAsr(settings: Settings) {
   }
 
   function startResult() {
-    const phrases = settings.phrases
+    const phrases = (isCloud ? "" : settings.phrases)
       .split("\n")
       .map((line) => line.trim())
       .filter(Boolean);
@@ -114,6 +121,14 @@ export function useAsr(settings: Settings) {
   }
 
   function connect(sampleRate: number, signal: AbortSignal) {
+    if (cloud) {
+      return openCloudStream(
+        cloud,
+        signal,
+        (delta) => setPartial((previous) => previous + delta),
+        (text) => setResult({ text, words: [] }),
+      );
+    }
     return openStream(settings, sampleRate, signal, (event) => {
       if (signal.aborted) return;
       if (event.type === "partial") {
@@ -144,11 +159,14 @@ export function useAsr(settings: Settings) {
     run(async (signal) => {
       startResult();
       if (mode === "offline") {
-        const transcript = await transcribe(file, settings, signal);
+        const transcript = cloud
+          ? await transcribeCloud(file, cloud, signal)
+          : await transcribe(file, settings, signal);
         setResult({ ...transcript, words: transcript.words ?? [] });
       } else {
-        const audio = await decodeFile(file);
-        const stream = await connect(fileSampleRate, signal);
+        const sampleRate = cloud ? realtimeSampleRate : fileSampleRate;
+        const audio = await decodeFile(file, sampleRate);
+        const stream = await connect(sampleRate, signal);
         try {
           setPhase("streaming");
           const send = streamFile(audio, stream.send, setProgress, signal).then(
@@ -178,7 +196,9 @@ export function useAsr(settings: Settings) {
         return;
       }
       startResult();
-      const context = new AudioContext();
+      const context = new AudioContext(
+        cloud ? { sampleRate: realtimeSampleRate } : undefined,
+      );
       let media: MediaStream | undefined;
       try {
         const resumed = context.resume();
@@ -246,6 +266,12 @@ export function useAsr(settings: Settings) {
     completed,
     runtime,
     releasing,
+    clearResult: () => {
+      setError("");
+      setResult(emptyResult);
+      setPartial("");
+      setCompleted(false);
+    },
     runFile,
     startMicrophone,
     stop: () => stopCapture.current?.(),

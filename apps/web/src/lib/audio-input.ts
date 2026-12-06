@@ -1,4 +1,4 @@
-import { captureMicrophone, stopTracks } from "../../lib/microphone";
+import { captureMicrophone, stopTracks } from "./microphone";
 
 export function streamingRate(context: AudioContext) {
   if (context.sampleRate < 8000 || context.sampleRate > 96000) {
@@ -57,9 +57,9 @@ export async function recordFile(
 
 export const fileSampleRate = 16000;
 
-export async function decodeFile(file: File) {
+export async function decodeFile(file: File, sampleRate = fileSampleRate) {
   try {
-    const context = new OfflineAudioContext(1, 1, fileSampleRate);
+    const context = new OfflineAudioContext(1, 1, sampleRate);
     const audio = await context.decodeAudioData(await file.arrayBuffer());
     if (audio.length < 320) throw new Error("empty audio");
     return audio;
@@ -117,7 +117,7 @@ export async function wavFile(file: File, signal: AbortSignal) {
   const audio = await decodeFile(file);
   signal.throwIfAborted();
   if (audio.duration > 300)
-    throw new Error("オフライン認識の音声は 5 分以内にしてください。");
+    throw new Error("一括処理の音声は 5 分以内にしてください。");
 
   const headerSize = 44;
   const sampleSize = audio.length * 2;

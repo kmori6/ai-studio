@@ -17,7 +17,7 @@ import { useCallback, useEffect, useState } from "react";
 import { checkResponse, type RuntimeState } from "../../lib/api";
 
 type ModelState = {
-  service: "asr" | "tts" | "decision" | "full-duplex" | "llm";
+  service: "asr" | "tts" | "translation" | "decision" | "full-duplex" | "llm";
   id: string;
   label: string;
   bytes: number;

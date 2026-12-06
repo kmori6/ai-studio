@@ -19,3 +19,15 @@ docker compose build decision
 ## サンプルの出典
 
 「この例を実行」の入力文・質問・選択肢は AI Studio 用に作成しています。音声は合成した4回の木の打音、画像はプログラムで描画した図形の見本板です。リポジトリのルートから `python3 apps/decision/tools/generate_examples.py` で再生成できます。
+
+## クラウド
+
+「クラウド」では OpenAI Decisions API と GPT-6 Luna を使い、テキスト・JSON・画像について真偽の確率、単一選択、段階評価を試せます。結果画面で確率の内訳とレスポンス JSON を確認できます。
+
+リポジトリルートで `apps/decision/.env.sample` を `apps/decision/.env` にコピーし、`OPENAI_API_KEY` を設定してからビルドします。
+
+```sh
+docker compose build decision-cloud
+```
+
+入力と質問は OpenAI に送信されます。 [Decisions API](https://developers.openai.com/ja-JP/api/docs/guides/decisions)

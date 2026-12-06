@@ -93,6 +93,7 @@ pub struct ManagedService {
 pub struct Studio {
     asr: ManagedService,
     tts: ManagedService,
+    translation: ManagedService,
     decision: ManagedService,
     full_duplex: ManagedService,
     llm: ManagedService,
@@ -103,6 +104,7 @@ impl Studio {
     pub fn new(
         asr: ManagedService,
         tts: ManagedService,
+        translation: ManagedService,
         decision: ManagedService,
         full_duplex: ManagedService,
         llm: ManagedService,
@@ -110,6 +112,7 @@ impl Studio {
         Self {
             asr,
             tts,
+            translation,
             decision,
             full_duplex,
             llm,
@@ -121,6 +124,7 @@ impl Studio {
         match service {
             Service::Asr => &self.asr,
             Service::Tts => &self.tts,
+            Service::Translation => &self.translation,
             Service::Decision => &self.decision,
             Service::FullDuplex => &self.full_duplex,
             Service::Llm => &self.llm,

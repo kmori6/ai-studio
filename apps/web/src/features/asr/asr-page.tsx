@@ -29,6 +29,8 @@ import {
   Typography,
 } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
+import { cloudDefaults } from "./cloud";
+import { CloudSettingsPanel } from "./cloud-settings-panel";
 import { defaultSettings, type Mode, modelUrl } from "./settings";
 import { SettingsPanel } from "./settings-panel";
 import { useAsr } from "./use-asr";
@@ -36,18 +38,23 @@ import { useAsr } from "./use-asr";
 export function AsrPage() {
   const [mode, setMode] = useState<Mode>("streaming");
   const [settings, setSettings] = useState(defaultSettings);
-  const asr = useAsr(settings);
+  const [provider, setProvider] = useState<"local" | "cloud">("local");
+  const [cloudSettings, setCloudSettings] = useState(cloudDefaults);
+  const isCloud = provider === "cloud";
+  const asr = useAsr(settings, isCloud ? cloudSettings : null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string>();
   const [copyMessage, setCopyMessage] = useState("");
   const busy = asr.phase !== "idle";
   const offline = mode === "offline";
+  const cloudModel = offline ? "gpt-transcribe" : "gpt-live-transcribe";
   const recording = asr.phase === "recording" || asr.phase === "listening";
   const resultText = asr.result.text;
   const status = {
     idle: asr.completed ? "認識完了" : "",
-    loading:
-      "音声とモデルを準備中。初回はモデルの取得に時間がかかることがあります。",
+    loading: isCloud
+      ? "音声と OpenAI への接続を準備中"
+      : "音声とローカルモデルを準備中",
     recording: "録音中。停止すると試聴できます。",
     listening: "マイクから認識中",
     streaming: "ファイルを音声の時間に合わせて認識中",
@@ -87,14 +94,18 @@ export function AsrPage() {
         <Stack spacing={0.75}>
           <Typography variant="h1">音声認識</Typography>
           <Link
-            href={modelUrl}
+            href={
+              isCloud
+                ? `https://developers.openai.com/api/docs/models/${cloudModel}`
+                : modelUrl
+            }
             target="_blank"
             rel="noreferrer"
             variant="body2"
             underline="hover"
             sx={{ width: "fit-content" }}
           >
-            NVIDIA Nemotron 3.5 ASR · 0.6B
+            {isCloud ? cloudModel : "NVIDIA Nemotron 3.5 ASR · 0.6B"}
           </Link>
         </Stack>
         <Stack
@@ -102,41 +113,73 @@ export function AsrPage() {
           spacing={1.5}
           sx={{ alignItems: "center", flexWrap: "wrap" }}
         >
-          <Stack
-            direction="row"
-            spacing={0.75}
-            sx={{ alignItems: "center", color: "text.secondary" }}
-          >
-            <MemoryRoundedIcon fontSize="small" />
-            <Typography variant="body2">
-              {asr.runtime?.loaded
-                ? `ローカル GPU · ${asr.runtime.device}`
-                : asr.runtime
-                  ? "モデル未ロード"
-                  : "API に未接続"}
-            </Typography>
-          </Stack>
+          {!isCloud && (
+            <Stack
+              direction="row"
+              spacing={0.75}
+              sx={{ alignItems: "center", color: "text.secondary" }}
+            >
+              <MemoryRoundedIcon fontSize="small" />
+              <Typography variant="body2">
+                {asr.runtime?.loaded
+                  ? `ローカル GPU · ${asr.runtime.device}`
+                  : asr.runtime
+                    ? "モデル未ロード"
+                    : "API に未接続"}
+              </Typography>
+            </Stack>
+          )}
           <Button
             size="small"
             variant="outlined"
             onClick={() => setSettingsOpen(true)}
+            disabled={busy}
           >
             認識設定
           </Button>
-          <Button
-            size="small"
-            variant="outlined"
-            onClick={() => void asr.release()}
-            disabled={
-              busy || asr.releasing || !asr.runtime?.loaded || asr.runtime.busy
-            }
-          >
-            GPU を解放
-          </Button>
+          {!isCloud && (
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() => void asr.release()}
+              disabled={
+                busy ||
+                asr.releasing ||
+                !asr.runtime?.loaded ||
+                asr.runtime.busy
+              }
+            >
+              GPU を解放
+            </Button>
+          )}
         </Stack>
       </Stack>
 
-      <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        spacing={1.5}
+        sx={{ borderBottom: 1, borderColor: "divider" }}
+      >
+        <Tabs
+          value={provider}
+          aria-label="認識の実行先"
+          onChange={(_, next: "local" | "cloud") => {
+            setProvider(next);
+            asr.clearResult();
+            setCopyMessage("");
+          }}
+        >
+          <Tab
+            label="ローカル"
+            value="local"
+            disabled={busy || asr.releasing}
+          />
+          <Tab
+            label="クラウド"
+            value="cloud"
+            disabled={busy || asr.releasing}
+          />
+        </Tabs>
         <Tabs
           value={mode}
           onChange={(_event, value: Mode) => setMode(value)}
@@ -152,14 +195,14 @@ export function AsrPage() {
             disabled={busy}
           />
           <Tab
-            label="オフライン"
+            label={isCloud ? "一括" : "オフライン"}
             id="tab-offline"
             aria-controls="asr-panel"
             value="offline"
             disabled={busy}
           />
         </Tabs>
-      </Box>
+      </Stack>
       {asr.error && <Alert severity="error">{asr.error}</Alert>}
       <Box
         role="tabpanel"
@@ -303,7 +346,9 @@ export function AsrPage() {
                       value={asr.progress * 100}
                     />
                   )}
-                  {asr.phase === "streaming" && (
+                  {(asr.phase === "streaming" ||
+                    asr.phase === "loading" ||
+                    asr.phase === "finishing") && (
                     <Button
                       onClick={asr.cancel}
                       size="small"
@@ -315,8 +360,9 @@ export function AsrPage() {
                 </Stack>
               )}
               <Typography variant="caption" color="text.secondary">
-                ファイルは 50 MB まで
-                {offline && "、オフライン認識は 5 分まで"}。
+                {isCloud
+                  ? `入力音声を OpenAI に送信します。ファイルは ${offline ? "25" : "50"} MB まで。`
+                  : `ファイルは 50 MB まで${offline ? "、一括認識は 5 分まで" : ""}。`}
               </Typography>
             </Stack>
           </CardContent>
@@ -324,7 +370,7 @@ export function AsrPage() {
         <Card
           sx={{
             gridArea: "result",
-            maxHeight: { md: "calc(100dvh - 145px)" },
+            maxHeight: { md: "calc(100dvh - 175px)" },
             overflowY: { md: "auto" },
           }}
         >
@@ -478,12 +524,20 @@ export function AsrPage() {
       >
         <DialogTitle>認識設定</DialogTitle>
         <DialogContent dividers>
-          <SettingsPanel
-            mode={mode}
-            settings={settings}
-            disabled={busy}
-            onChange={setSettings}
-          />
+          {isCloud ? (
+            <CloudSettingsPanel
+              settings={cloudSettings}
+              onChange={setCloudSettings}
+              streaming={!offline}
+            />
+          ) : (
+            <SettingsPanel
+              mode={mode}
+              settings={settings}
+              disabled={busy}
+              onChange={setSettings}
+            />
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setSettingsOpen(false)}>閉じる</Button>

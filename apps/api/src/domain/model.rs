@@ -2,15 +2,17 @@
 pub enum Service {
     Asr,
     Tts,
+    Translation,
     Decision,
     FullDuplex,
     Llm,
 }
 
 impl Service {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Asr,
         Self::Tts,
+        Self::Translation,
         Self::Decision,
         Self::FullDuplex,
         Self::Llm,
@@ -20,6 +22,7 @@ impl Service {
         match self {
             Self::Asr => "asr",
             Self::Tts => "tts",
+            Self::Translation => "translation",
             Self::Decision => "decision",
             Self::FullDuplex => "full-duplex",
             Self::Llm => "llm",
@@ -73,6 +76,71 @@ pub static NEMOTRON: Model = Model {
         sha256: "3fc991d3badad7277c11030a7519832cddaf2057aafed6d4b25147e953a070b1",
         bytes: 742_090_464,
     }],
+};
+
+pub static SPEECH_TRANSLATION: Model = Model {
+    id: "openai/whisper-large-v3",
+    label: "Whisper large-v3",
+    source: "https://huggingface.co/openai/whisper-large-v3/resolve/06f233fe06e710322aca913c1bc4249a0d71fce1/",
+    bundle: Some("whisper-large-v3"),
+    artifact_urls: &[],
+    artifacts: &[
+        Artifact {
+            filename: "config.json",
+            bytes: 1_272,
+            sha256: "ad0e8d1e46f4d01f7861a21509e5d0f977d6cc1f367a370603c92541d819807b",
+        },
+        Artifact {
+            filename: "generation_config.json",
+            bytes: 3_903,
+            sha256: "fbdfa70135de9b1d31553393f14e80aaeb1936ea36576b2ba864055943c09d23",
+        },
+        Artifact {
+            filename: "preprocessor_config.json",
+            bytes: 340,
+            sha256: "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711",
+        },
+        Artifact {
+            filename: "model.safetensors",
+            bytes: 3_087_130_976,
+            sha256: "a8e94b85976e5864ba3e9525c7e6c83b2a1eca42d4b797a0c7c24d778e40fd95",
+        },
+        Artifact {
+            filename: "tokenizer.json",
+            bytes: 2_480_617,
+            sha256: "6d8cbd7cd0d8d5815e478dac67b85a26bbe77c1f5e0c6d76d1ce2abc0e5f21ca",
+        },
+        Artifact {
+            filename: "tokenizer_config.json",
+            bytes: 282_843,
+            sha256: "844b642c73a91359722f47b35705f7174686df33d252695d8572cf9ac03a6389",
+        },
+        Artifact {
+            filename: "added_tokens.json",
+            bytes: 34_648,
+            sha256: "3c51f66c4c21f9e126970078f11ae77a78c74aee8df606ee9daba86e467108e0",
+        },
+        Artifact {
+            filename: "merges.txt",
+            bytes: 493_869,
+            sha256: "2df2990a395e35e8dfbc7511e08c12d56018d8d04691e0133e5d63b21e154dc6",
+        },
+        Artifact {
+            filename: "vocab.json",
+            bytes: 1_036_558,
+            sha256: "e2aa043ef015641d363d8288e7c241c85e36a5c761fb303598e0710233344387",
+        },
+        Artifact {
+            filename: "normalizer.json",
+            bytes: 52_666,
+            sha256: "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd",
+        },
+        Artifact {
+            filename: "special_tokens_map.json",
+            bytes: 2_072,
+            sha256: "1c70773c078cb2ca96e0fcff113102f1d3e2b1504272c3bb63b035d4a6700d87",
+        },
+    ],
 };
 
 pub static IRODORI: Model = Model {

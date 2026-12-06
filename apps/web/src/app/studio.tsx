@@ -7,6 +7,7 @@ import NorthEastRoundedIcon from "@mui/icons-material/NorthEastRounded";
 import RecordVoiceOverRoundedIcon from "@mui/icons-material/RecordVoiceOverRounded";
 import RuleRoundedIcon from "@mui/icons-material/RuleRounded";
 import SwapHorizRoundedIcon from "@mui/icons-material/SwapHorizRounded";
+import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
 import VolumeUpRoundedIcon from "@mui/icons-material/VolumeUpRounded";
 import {
   Box,
@@ -134,7 +135,7 @@ const features = [
   {
     href: "/asr",
     title: "音声認識",
-    model: "Nemotron 3.5 ASR · 0.6B",
+    model: "Nemotron 3.5 ASR / GPT-Transcribe",
     description: "マイクや音声ファイルで文字起こしを試す。",
     Icon: GraphicEqRoundedIcon,
   },
@@ -144,6 +145,13 @@ const features = [
     model: "Irodori-TTS-v4.1-Small",
     description: "文章を読み上げ、声質や話し方を調整する。",
     Icon: VolumeUpRoundedIcon,
+  },
+  {
+    href: "/translation",
+    title: "音声翻訳",
+    model: "Whisper / GPT-Realtime-Translate",
+    description: "マイクやファイルの音声をローカルまたはクラウドで翻訳する。",
+    Icon: TranslateRoundedIcon,
   },
   {
     href: "/vad",
@@ -162,7 +170,7 @@ const features = [
   {
     href: "/decision",
     title: "Decision",
-    model: "LiquidAI d1-Omni-2B",
+    model: "LiquidAI d1-Omni-2B / GPT-6 Luna",
     description: "テキスト・音声・画像から、分類や値の抽出を試す。",
     Icon: RuleRoundedIcon,
   },

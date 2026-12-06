@@ -1,5 +1,5 @@
 import { checkResponse, type RuntimeState } from "../../lib/api";
-import { wavFile } from "./audio";
+import { wavFile } from "../../lib/audio-input";
 import type { Settings } from "./settings";
 
 export type Word = {

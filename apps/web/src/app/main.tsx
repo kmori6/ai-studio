@@ -1,11 +1,4 @@
-import {
-  CssBaseline,
-  LinearProgress,
-  Link,
-  Stack,
-  ThemeProvider,
-  Typography,
-} from "@mui/material";
+import { CssBaseline, LinearProgress, ThemeProvider } from "@mui/material";
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
@@ -21,6 +14,11 @@ const TtsPage = lazy(async () => ({
   default: (await import("../features/tts/tts-page")).TtsPage,
 }));
 
+const TranslationPage = lazy(async () => ({
+  default: (await import("../features/translation/translation-page"))
+    .TranslationPage,
+}));
+
 const VadPage = lazy(async () => ({
   default: (await import("../features/vad/vad-page")).VadPage,
 }));
@@ -29,8 +27,8 @@ const VapPage = lazy(async () => ({
   default: (await import("../features/vap/vap-page")).VapPage,
 }));
 
-const DecisionStudio = lazy(async () => ({
-  default: (await import("../features/decision/DecisionStudio")).DecisionStudio,
+const DecisionPage = lazy(async () => ({
+  default: (await import("../features/decision/decision-page")).DecisionPage,
 }));
 
 const FullDuplexPage = lazy(async () => ({
@@ -78,6 +76,18 @@ createRoot(root).render(
               }
             />
             <Route
+              path="translation"
+              element={
+                <Suspense
+                  fallback={
+                    <LinearProgress aria-label="音声翻訳画面を読み込み中" />
+                  }
+                >
+                  <TranslationPage />
+                </Suspense>
+              }
+            />
+            <Route
               path="vad"
               element={
                 <Suspense
@@ -104,31 +114,13 @@ createRoot(root).render(
             <Route
               path="decision"
               element={
-                <Stack
-                  spacing={1.5}
-                  sx={{ height: { md: "100%" }, minHeight: 0 }}
+                <Suspense
+                  fallback={
+                    <LinearProgress aria-label="Decision 画面を読み込み中" />
+                  }
                 >
-                  <Stack spacing={0.25} sx={{ flexShrink: 0 }}>
-                    <Typography variant="h1">Decision</Typography>
-                    <Link
-                      href="https://huggingface.co/LiquidAI/d1-Omni-2B"
-                      variant="body2"
-                      target="_blank"
-                      rel="noreferrer"
-                      underline="hover"
-                      sx={{ alignSelf: "start" }}
-                    >
-                      LiquidAI d1-Omni-2B
-                    </Link>
-                  </Stack>
-                  <Suspense
-                    fallback={
-                      <LinearProgress aria-label="Decision 画面を読み込み中" />
-                    }
-                  >
-                    <DecisionStudio />
-                  </Suspense>
-                </Stack>
+                  <DecisionPage />
+                </Suspense>
               }
             />
             <Route

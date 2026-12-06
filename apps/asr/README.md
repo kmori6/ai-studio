@@ -19,3 +19,15 @@ API は公式の Q8 GGUF（742 MB）をダウンロードし、SHA-256 を検証
 保存先を変える場合は API 起動時に `STUDIO_MODEL_DIR` を設定します。相対パスはリポジトリルートが基準です。推論コンテナはモデルを読み取り専用で参照します。API 停止後はルートで `docker compose stop asr` を実行できます。
 
 NeMo-Speech.cpp と CUDA はイメージのビルド時に取得します。モデルの利用には OpenMDW-1.1 が適用されます。 [NeMo-Speech.cpp のライセンス](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.3.1/LICENSE) · [モデルの利用条件](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b#licenseterms-of-use)
+
+## クラウド
+
+「クラウド」では、GPT-Transcribe で録音・ファイルを一括文字起こしし、GPT-Live-Transcribe でマイク・ファイルの途中結果を表示します。「認識設定」では文脈、キーワード、言語を指定できます。ストリーミングでは認識の遅延も調整できます。
+
+リポジトリルートで `apps/asr/.env.sample` を `apps/asr/.env` にコピーし、`OPENAI_API_KEY` を設定してからビルドします。
+
+```sh
+docker compose build asr-cloud
+```
+
+音声と認識設定は OpenAI に送信されます。一括モードのファイルは25 MBまでです。 [GPT-Transcribe](https://developers.openai.com/api/docs/models/gpt-transcribe) · [GPT-Live-Transcribe](https://developers.openai.com/api/docs/models/gpt-live-transcribe)

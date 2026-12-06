@@ -1,8 +1,10 @@
 mod asr;
+mod cloud;
 mod full_duplex;
 mod llm;
 mod local;
 mod socket;
+mod translation;
 mod tts;
 mod vad;
 mod vap;
@@ -35,6 +37,9 @@ pub struct State {
     pub asr_http: &'static str,
     pub asr_ws: &'static str,
     pub decision_http: &'static str,
+    pub asr_cloud: Arc<OnDemandCompose>,
+    pub translation_cloud: Arc<OnDemandCompose>,
+    pub decision_cloud: Arc<OnDemandCompose>,
     pub full_duplex_cloud: Arc<OnDemandCompose>,
     pub llm_cloud: Arc<OnDemandCompose>,
     pub vad: Arc<OnDemandCompose>,
@@ -46,9 +51,11 @@ pub struct State {
 pub fn router(state: State) -> Router {
     Router::new()
         .merge(asr::router())
+        .merge(cloud::router())
         .merge(full_duplex::router())
         .merge(llm::router())
         .merge(tts::router())
+        .merge(translation::router())
         .merge(vad::router())
         .merge(vap::router())
         .route("/api/decide", post(decide))
