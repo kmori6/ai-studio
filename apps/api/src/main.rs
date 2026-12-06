@@ -5,7 +5,9 @@ mod presentation;
 
 use anyhow::Result;
 use application::{ManagedService, Studio};
-use domain::model::{D1, HARU, IRODORI, Model, NEMOTRON, QWEN, SPEECH_TRANSLATION, Service};
+use domain::model::{
+    D1, HARU, IRODORI, Model, NEMOTRON, QWEN, SPEECH_TRANSLATION, Service, TEXT_TRANSLATION,
+};
 use infrastructure::{
     compose::{
         ASR_HTTP, ASR_WS, Compose, DECISION_HTTP, FULL_DUPLEX_CLOUD_HTTP, LLM_CLOUD_HTTP,
@@ -67,6 +69,12 @@ async fn main() -> Result<()> {
             Service::Translation,
             &SPEECH_TRANSLATION,
             "STUDIO_TRANSLATION_MODEL_DIR",
+            "apps/translation/models",
+        ),
+        managed(
+            Service::TextTranslation,
+            &TEXT_TRANSLATION,
+            "STUDIO_TEXT_TRANSLATION_MODEL_DIR",
             "apps/translation/models",
         ),
         managed(

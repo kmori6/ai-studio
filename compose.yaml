@@ -317,6 +317,8 @@ services:
   translation:
     profiles: [translation]
     platform: linux/amd64
+    image: ai-studio-translation
+    pull_policy: never
     build:
       context: ./apps/translation
       dockerfile: docker/local.Dockerfile
@@ -329,6 +331,37 @@ services:
     volumes:
       - type: bind
         source: "${STUDIO_TRANSLATION_MODEL_DIR:-./apps/translation/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  text-translation:
+    profiles: [text-translation]
+    platform: linux/amd64
+    image: ai-studio-translation
+    pull_policy: never
+    command: ["/app/.venv/bin/uvicorn", "presentation.text:app", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
+    environment:
+      TORCHINDUCTOR_CACHE_DIR: /tmp/torchinductor
+      STUDIO_TRANSLATION_MODEL_PATH: "/models/${STUDIO_TEXT_TRANSLATION_MODEL_BUNDLE:-hy-mt3-1.8b}"
+      STUDIO_TRANSLATION_TOKEN: "${STUDIO_TRANSLATION_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8805:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_TEXT_TRANSLATION_MODEL_DIR:-./apps/translation/models}"
         target: /models
         read_only: true
         bind:

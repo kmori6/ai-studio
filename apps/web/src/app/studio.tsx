@@ -148,9 +148,9 @@ const features = [
   },
   {
     href: "/translation",
-    title: "音声翻訳",
-    model: "Whisper / GPT-Realtime-Translate",
-    description: "マイクやファイルの音声をローカルまたはクラウドで翻訳する。",
+    title: "翻訳",
+    model: "Whisper / GPT-Realtime-Translate / Hy-MT3",
+    description: "音声やテキストを翻訳する。",
     Icon: TranslateRoundedIcon,
   },
   {

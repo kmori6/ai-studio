@@ -13,7 +13,7 @@ use crate::{
     application::InferenceService,
     domain::{
         asr::AsrProfile,
-        model::{D1, HARU, IRODORI, NEMOTRON, QWEN, SPEECH_TRANSLATION, Service},
+        model::{D1, HARU, IRODORI, NEMOTRON, QWEN, SPEECH_TRANSLATION, Service, TEXT_TRANSLATION},
     },
 };
 
@@ -29,6 +29,7 @@ pub const VAD_HTTP: &str = "http://127.0.0.1:8797";
 pub const VAD_WS: &str = "ws://127.0.0.1:8797";
 pub const VAP_HTTP: &str = "http://127.0.0.1:8798";
 pub const VAP_WS: &str = "ws://127.0.0.1:8798";
+pub const TEXT_TRANSLATION_HTTP: &str = "http://127.0.0.1:8805";
 pub const TRANSLATION_HTTP: &str = "http://127.0.0.1:8804";
 pub const TTS_HTTP: &str = "http://127.0.0.1:8799";
 
@@ -118,6 +119,7 @@ impl Compose {
             Service::Asr => ASR_HTTP,
             Service::Tts => TTS_HTTP,
             Service::Translation => TRANSLATION_HTTP,
+            Service::TextTranslation => TEXT_TRANSLATION_HTTP,
             Service::Decision => DECISION_HTTP,
             Service::FullDuplex => FULL_DUPLEX_HTTP,
             Service::Llm => LLM_HTTP,
@@ -151,6 +153,15 @@ impl Compose {
                     SPEECH_TRANSLATION
                         .bundle
                         .expect("Speech translation model bundle"),
+                )
+                .env("STUDIO_TRANSLATION_TOKEN", &self.token),
+            Service::TextTranslation => command
+                .env("STUDIO_TEXT_TRANSLATION_MODEL_DIR", &self.model_dir)
+                .env(
+                    "STUDIO_TEXT_TRANSLATION_MODEL_BUNDLE",
+                    TEXT_TRANSLATION
+                        .bundle
+                        .expect("Text translation model bundle"),
                 )
                 .env("STUDIO_TRANSLATION_TOKEN", &self.token),
             Service::Decision => command
@@ -201,7 +212,9 @@ impl InferenceService for Compose {
         let (protected, seconds) = match self.service {
             Service::Asr => ("/v1/models", 45),
             Service::Tts | Service::Decision => ("/health", 120),
-            Service::FullDuplex | Service::Translation => ("/health", 180),
+            Service::FullDuplex | Service::Translation | Service::TextTranslation => {
+                ("/health", 180)
+            }
             Service::Llm => ("/v1/models", 180),
         };
         let wait = async {

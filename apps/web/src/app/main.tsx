@@ -80,7 +80,7 @@ createRoot(root).render(
               element={
                 <Suspense
                   fallback={
-                    <LinearProgress aria-label="音声翻訳画面を読み込み中" />
+                    <LinearProgress aria-label="翻訳画面を読み込み中" />
                   }
                 >
                   <TranslationPage />

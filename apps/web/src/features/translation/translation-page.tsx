@@ -19,6 +19,7 @@ import {
 } from "@mui/material";
 import { useRef, useState } from "react";
 import { useObjectUrl } from "../../hooks/use-object-url";
+import { TextTranslation } from "./text-translation";
 import { useTranslation } from "./use-translation";
 
 const languages = {
@@ -39,8 +40,11 @@ const languages = {
 
 export function TranslationPage() {
   const [provider, setProvider] = useState<"local" | "cloud">("local");
+  const [modality, setModality] = useState<"audio" | "text">("audio");
+  const [textPending, setTextPending] = useState(false);
   const [source, setSource] = useState("auto");
   const local = provider === "local";
+  const textMode = local && modality === "text";
   const [language, setLanguage] = useState("ja");
   const [audible, setAudible] = useState(true);
   const [file, setFile] = useState<File | null>(null);
@@ -63,37 +67,61 @@ export function TranslationPage() {
   return (
     <Stack spacing={1.5}>
       <Box>
-        <Typography variant="h1">音声翻訳</Typography>
+        <Typography variant="h1">翻訳</Typography>
         <Link
           href={
-            local
-              ? "https://huggingface.co/openai/whisper-large-v3"
-              : "https://developers.openai.com/ja-JP/api/docs/models/gpt-realtime-translate"
+            textMode
+              ? "https://huggingface.co/tencent/Hy-MT3-1.8B"
+              : local
+                ? "https://huggingface.co/openai/whisper-large-v3"
+                : "https://developers.openai.com/ja-JP/api/docs/models/gpt-realtime-translate"
           }
           target="_blank"
           rel="noreferrer"
           variant="body2"
           underline="hover"
         >
-          {local ? "Whisper large-v3" : "GPT-Realtime-Translate"}
+          {textMode
+            ? "Hy-MT3-1.8B"
+            : local
+              ? "Whisper large-v3"
+              : "GPT-Realtime-Translate"}
         </Link>
       </Box>
-      <Tabs
-        value={provider}
-        aria-label="翻訳の実行先"
-        onChange={(_, next: "local" | "cloud") => {
-          setProvider(next);
-          setInputError("");
-          translation.clear();
-        }}
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        spacing={{ xs: 0, sm: 2 }}
         sx={{ borderBottom: 1, borderColor: "divider" }}
       >
-        <Tab label="ローカル" value="local" disabled={busy} />
-        <Tab label="クラウド" value="cloud" disabled={busy} />
-      </Tabs>
+        <Tabs
+          value={provider}
+          aria-label="翻訳の実行先"
+          onChange={(_, next: "local" | "cloud") => {
+            setProvider(next);
+            setInputError("");
+            translation.clear();
+          }}
+        >
+          <Tab label="ローカル" value="local" disabled={busy || textPending} />
+          <Tab label="クラウド" value="cloud" disabled={busy || textPending} />
+        </Tabs>
+        {local && (
+          <Tabs
+            value={modality}
+            aria-label="翻訳する入力の種類"
+            onChange={(_, next: "audio" | "text") => setModality(next)}
+          >
+            <Tab label="音声" value="audio" disabled={busy || textPending} />
+            <Tab label="テキスト" value="text" disabled={busy || textPending} />
+          </Tabs>
+        )}
+      </Stack>
+      <Box hidden={!textMode}>
+        <TextTranslation onPendingChange={setTextPending} />
+      </Box>
       <Box
         sx={{
-          display: "grid",
+          display: textMode ? "none" : "grid",
           gridTemplateColumns: {
             xs: "minmax(0, 1fr)",
             md: "minmax(0, 0.9fr) minmax(0, 1.1fr)",

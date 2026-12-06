@@ -3,16 +3,18 @@ pub enum Service {
     Asr,
     Tts,
     Translation,
+    TextTranslation,
     Decision,
     FullDuplex,
     Llm,
 }
 
 impl Service {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Asr,
         Self::Tts,
         Self::Translation,
+        Self::TextTranslation,
         Self::Decision,
         Self::FullDuplex,
         Self::Llm,
@@ -23,6 +25,7 @@ impl Service {
             Self::Asr => "asr",
             Self::Tts => "tts",
             Self::Translation => "translation",
+            Self::TextTranslation => "text-translation",
             Self::Decision => "decision",
             Self::FullDuplex => "full-duplex",
             Self::Llm => "llm",
@@ -139,6 +142,56 @@ pub static SPEECH_TRANSLATION: Model = Model {
             filename: "special_tokens_map.json",
             bytes: 2_072,
             sha256: "1c70773c078cb2ca96e0fcff113102f1d3e2b1504272c3bb63b035d4a6700d87",
+        },
+    ],
+};
+
+pub static TEXT_TRANSLATION: Model = Model {
+    id: "tencent/Hy-MT3-1.8B",
+    label: "Hy-MT3-1.8B",
+    source: "https://huggingface.co/tencent/Hy-MT3-1.8B/resolve/3e6f986e50bc409f31168973183bf653b236174d/",
+    bundle: Some("hy-mt3-1.8b"),
+    artifact_urls: &[],
+    artifacts: &[
+        Artifact {
+            filename: "model.safetensors",
+            bytes: 3_582_202_056,
+            sha256: "60f9eeed302c887606f4fee9e96a3113b751123a5132651fdcfd39f2a82bf9f6",
+        },
+        Artifact {
+            filename: "LICENSE.txt",
+            bytes: 9_673,
+            sha256: "974b62424d5627567283a4808181293e3ea53894cea7e75341d8e9f5f1b874cc",
+        },
+        Artifact {
+            filename: "chat_template.jinja",
+            bytes: 654,
+            sha256: "b7491ec0e9c869dfce20f2176758099bf248d979dd05530ede99deb21698acee",
+        },
+        Artifact {
+            filename: "config.json",
+            bytes: 1_348,
+            sha256: "478ada4b2ad7673c55fb76c1fa2501a2751bf55d545c32807275e3198428f0f6",
+        },
+        Artifact {
+            filename: "generation_config.json",
+            bytes: 221,
+            sha256: "726f6353ca88628275c13ecab6e7f337c8573a9aa70776eae0bbd3eed6888035",
+        },
+        Artifact {
+            filename: "special_tokens_map.json",
+            bytes: 488,
+            sha256: "bb9f59990034dae326581b9c62471523975417869f78a244b7ae2ce8cbb085eb",
+        },
+        Artifact {
+            filename: "tokenizer.json",
+            bytes: 9_527_287,
+            sha256: "b475bbef1b0b2fd57dcb865332b546475bd1ede2deb3bb91bafd0c047a8a530a",
+        },
+        Artifact {
+            filename: "tokenizer_config.json",
+            bytes: 165_815,
+            sha256: "53bd8581b601a8ee9caefeb988207de50b3fc0b733295bdf5ad68dec4cc0b07c",
         },
     ],
 };
