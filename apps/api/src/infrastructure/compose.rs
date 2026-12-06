@@ -14,7 +14,7 @@ use crate::{
     domain::{
         asr::AsrProfile,
         model::{
-            D1, HARU, IRODORI, NEMOTRON, NEMOTRON_DIARIZATION, PADDLE_OCR, QWEN,
+            D1, EMBEDDING_GEMMA, HARU, IRODORI, NEMOTRON, NEMOTRON_DIARIZATION, PADDLE_OCR, QWEN,
             SPEECH_TRANSLATION, Service, TEXT_TRANSLATION,
         },
     },
@@ -35,6 +35,7 @@ pub const VAP_WS: &str = "ws://127.0.0.1:8798";
 pub const OCR_HTTP: &str = "http://127.0.0.1:8806";
 pub const DIARIZATION_HTTP: &str = "http://127.0.0.1:8807";
 pub const DIARIZATION_WS: &str = "ws://127.0.0.1:8807";
+pub const EMBEDDING_HTTP: &str = "http://127.0.0.1:8808";
 pub const TEXT_TRANSLATION_HTTP: &str = "http://127.0.0.1:8805";
 pub const TRANSLATION_HTTP: &str = "http://127.0.0.1:8804";
 pub const TTS_HTTP: &str = "http://127.0.0.1:8799";
@@ -125,6 +126,7 @@ impl Compose {
             Service::Asr => ASR_HTTP,
             Service::Ocr => OCR_HTTP,
             Service::Diarization => DIARIZATION_HTTP,
+            Service::Embedding => EMBEDDING_HTTP,
             Service::Tts => TTS_HTTP,
             Service::Translation => TRANSLATION_HTTP,
             Service::TextTranslation => TEXT_TRANSLATION_HTTP,
@@ -188,6 +190,13 @@ impl Compose {
                         .expect("Diarization model bundle"),
                 )
                 .env("STUDIO_DIARIZATION_TOKEN", &self.token),
+            Service::Embedding => command
+                .env("STUDIO_EMBEDDING_MODEL_DIR", &self.model_dir)
+                .env(
+                    "STUDIO_EMBEDDING_MODEL_BUNDLE",
+                    EMBEDDING_GEMMA.bundle.expect("EmbeddingGemma model bundle"),
+                )
+                .env("STUDIO_EMBEDDING_TOKEN", &self.token),
             Service::Decision => command
                 .env("STUDIO_DECISION_MODEL_DIR", &self.model_dir)
                 .env(
@@ -235,7 +244,9 @@ impl InferenceService for Compose {
         .await?;
         let (protected, seconds) = match self.service {
             Service::Asr => ("/v1/models", 45),
-            Service::Tts | Service::Decision | Service::Diarization => ("/health", 120),
+            Service::Tts | Service::Decision | Service::Diarization | Service::Embedding => {
+                ("/health", 120)
+            }
             Service::FullDuplex
             | Service::Translation
             | Service::TextTranslation

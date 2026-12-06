@@ -26,7 +26,8 @@ type ModelState = {
     | "full-duplex"
     | "llm"
     | "ocr"
-    | "diarization";
+    | "diarization"
+    | "embedding";
   id: string;
   label: string;
   bytes: number;

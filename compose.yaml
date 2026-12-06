@@ -437,3 +437,33 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+
+  embedding:
+    profiles: [embedding]
+    platform: linux/amd64
+    build:
+      context: ./apps/embedding
+      dockerfile: docker/Dockerfile
+    environment:
+      STUDIO_EMBEDDING_MODEL_PATH: "/models/${STUDIO_EMBEDDING_MODEL_BUNDLE:-embeddinggemma-2}"
+      STUDIO_EMBEDDING_TOKEN: "${STUDIO_EMBEDDING_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8808:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_EMBEDDING_MODEL_DIR:-./apps/embedding/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

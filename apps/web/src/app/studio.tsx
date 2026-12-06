@@ -1,4 +1,5 @@
 import ChatBubbleOutlineRoundedIcon from "@mui/icons-material/ChatBubbleOutlineRounded";
+import DataArrayRoundedIcon from "@mui/icons-material/DataArrayRounded";
 import DocumentScannerOutlinedIcon from "@mui/icons-material/DocumentScannerOutlined";
 import GraphicEqRoundedIcon from "@mui/icons-material/GraphicEqRounded";
 import HeadsetMicRoundedIcon from "@mui/icons-material/HeadsetMicRounded";
@@ -203,6 +204,13 @@ const features = [
     model: "Nemotron 3 Diarization",
     description: "誰がいつ話したか、発話の重なりとあわせて確認する。",
     Icon: PeopleOutlineRoundedIcon,
+  },
+  {
+    href: "/embedding",
+    title: "埋め込み",
+    model: "EmbeddingGemma 2",
+    description: "テキストやメディアをベクトルに変換し、類似検索する。",
+    Icon: DataArrayRoundedIcon,
   },
 ];
 

@@ -12,9 +12,9 @@ import {
   Typography,
 } from "@mui/material";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { CameraCapture } from "../../components/camera-capture";
 import { useObjectUrl } from "../../hooks/use-object-url";
 import { type OcrResult, parseDocument } from "./api";
-import { CameraCapture } from "./camera-capture";
 import { DocumentPreview } from "./document-preview";
 import { OcrReadout } from "./readout";
 

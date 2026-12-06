@@ -9,10 +9,11 @@ pub enum Service {
     Llm,
     Ocr,
     Diarization,
+    Embedding,
 }
 
 impl Service {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Asr,
         Self::Tts,
         Self::Translation,
@@ -22,6 +23,7 @@ impl Service {
         Self::Llm,
         Self::Ocr,
         Self::Diarization,
+        Self::Embedding,
     ];
 
     pub fn slug(self) -> &'static str {
@@ -35,6 +37,7 @@ impl Service {
             Self::Llm => "llm",
             Self::Ocr => "ocr",
             Self::Diarization => "diarization",
+            Self::Embedding => "embedding",
         }
     }
 
@@ -108,6 +111,51 @@ pub static NEMOTRON_DIARIZATION: Model = Model {
             filename: "model.safetensors",
             bytes: 396_954_592,
             sha256: "c074d86335b3b794f8fa5edc25594558f128bdb3914d27806a3a5a2e44963cb6",
+        },
+    ],
+};
+
+pub static EMBEDDING_GEMMA: Model = Model {
+    id: "google/embeddinggemma-2",
+    label: "EmbeddingGemma 2",
+    source: "https://huggingface.co/google/embeddinggemma-2/resolve/f9972ac22e696a105c482202646979e33e4b5a1e/",
+    bundle: Some("embeddinggemma-2"),
+    artifact_urls: &[],
+    artifacts: &[
+        Artifact {
+            filename: "config.json",
+            bytes: 4_455,
+            sha256: "b8f1e9931b57fbc054acdb445c41765d55b0074c58d145fa82839941ad1b5bb3",
+        },
+        Artifact {
+            filename: "processor_config.json",
+            bytes: 1_788,
+            sha256: "168f6a08522f3ce5dea596d94d003af2fd691742d4f41fe1f9d8cce76bfbf69c",
+        },
+        Artifact {
+            filename: "preprocessor_config.json",
+            bytes: 511,
+            sha256: "ea2ae257e901064abdd98dceb19f2b0da06af600bed15e0f99f5c85c37ee9d78",
+        },
+        Artifact {
+            filename: "tokenizer_config.json",
+            bytes: 1_599,
+            sha256: "17bd5d6e9364ca49a534e1502076593317c298d4a663623091ed45388f004874",
+        },
+        Artifact {
+            filename: "tokenizer.json",
+            bytes: 32_170_510,
+            sha256: "4d777ef5bdc1aa36227abdfb77c3e49e7b9c892d16e1b6bda41c393504828be4",
+        },
+        Artifact {
+            filename: "tokenizer.model",
+            bytes: 4_689_013,
+            sha256: "e594c8a90eb08d8bda498ff4747977dc827ae0c3c56b5c0d41a605a22d02ef03",
+        },
+        Artifact {
+            filename: "model.safetensors",
+            bytes: 1_488_915_288,
+            sha256: "197a32965d4b1105faf060417baa899e193fb73cd401f42ec9295234d5553d79",
         },
     ],
 };

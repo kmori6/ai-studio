@@ -28,6 +28,10 @@ const DiarizationPage = lazy(async () => ({
     .DiarizationPage,
 }));
 
+const EmbeddingPage = lazy(async () => ({
+  default: (await import("../features/embedding/embedding-page")).EmbeddingPage,
+}));
+
 const VadPage = lazy(async () => ({
   default: (await import("../features/vad/vad-page")).VadPage,
 }));
@@ -177,6 +181,18 @@ createRoot(root).render(
                   }
                 >
                   <LlmPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="embedding"
+              element={
+                <Suspense
+                  fallback={
+                    <LinearProgress aria-label="埋め込みを読み込み中" />
+                  }
+                >
+                  <EmbeddingPage />
                 </Suspense>
               }
             />
