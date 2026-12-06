@@ -12,11 +12,12 @@ type Call = {
   streams: MediaStream[];
   socket?: WebSocket;
   timer?: number;
+  samplesSent: number;
 };
 
 type Message<T> =
   | { type: "ready" }
-  | ({ type: "activity" | "projection" } & T)
+  | ({ type: "activity" | "projection" | "diarization" } & T)
   | { type: "error"; message?: string };
 
 function release(call: Call) {
@@ -63,12 +64,14 @@ type Input = { primary?: string; secondary?: string; stereo?: boolean };
 
 export function useLiveAudio<T>(
   service: string,
-  eventType: "activity" | "projection",
+  eventType: "activity" | "projection" | "diarization",
+  connectionTimeout = 40_000,
 ) {
   const active = useRef<Call | null>(null);
   const [phase, setPhase] = useState<"idle" | "starting" | "listening">("idle");
   const [result, setResult] = useState<T | null>(null);
   const [waveforms, setWaveforms] = useState<WaveformPeaks[]>([]);
+  const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState("");
 
   useEffect(
@@ -86,6 +89,7 @@ export function useLiveAudio<T>(
     setPhase("idle");
     setResult(null);
     setWaveforms([]);
+    setElapsed(0);
   }
 
   async function start(connect: () => WebSocket, input: Input = {}) {
@@ -101,7 +105,7 @@ export function useLiveAudio<T>(
       setError("このブラウザでは 16 kHz のマイク処理を開始できませんでした。");
       return;
     }
-    const call: Call = { context, streams: [] };
+    const call: Call = { context, streams: [], samplesSent: 0 };
     active.current = call;
     setPhase("starting");
 
@@ -151,6 +155,8 @@ export function useLiveAudio<T>(
             return;
           }
           socket.send(data);
+          call.samplesSent += data.byteLength / (channels * 2);
+          setElapsed(call.samplesSent / context.sampleRate);
         },
         undefined,
         input.stereo ? { secondary } : undefined,
@@ -160,7 +166,7 @@ export function useLiveAudio<T>(
       call.socket = socket;
       call.timer = window.setTimeout(
         () => fail(`${service} に接続できませんでした。`),
-        40_000,
+        connectionTimeout,
       );
       socket.onmessage = ({ data }) => {
         if (active.current !== call || typeof data !== "string") return;
@@ -173,6 +179,7 @@ export function useLiveAudio<T>(
         }
         if (event.type === "ready") {
           window.clearTimeout(call.timer);
+          setWaveforms([]);
           ready = true;
           setPhase("listening");
         } else if (event.type === eventType) {
@@ -192,5 +199,5 @@ export function useLiveAudio<T>(
     }
   }
 
-  return { phase, result, waveforms, error, start, stop };
+  return { phase, result, waveforms, elapsed, error, start, stop };
 }

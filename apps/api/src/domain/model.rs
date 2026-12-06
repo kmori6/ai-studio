@@ -8,10 +8,11 @@ pub enum Service {
     FullDuplex,
     Llm,
     Ocr,
+    Diarization,
 }
 
 impl Service {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Asr,
         Self::Tts,
         Self::Translation,
@@ -20,6 +21,7 @@ impl Service {
         Self::FullDuplex,
         Self::Llm,
         Self::Ocr,
+        Self::Diarization,
     ];
 
     pub fn slug(self) -> &'static str {
@@ -32,6 +34,7 @@ impl Service {
             Self::FullDuplex => "full-duplex",
             Self::Llm => "llm",
             Self::Ocr => "ocr",
+            Self::Diarization => "diarization",
         }
     }
 
@@ -82,6 +85,31 @@ pub static NEMOTRON: Model = Model {
         sha256: "3fc991d3badad7277c11030a7519832cddaf2057aafed6d4b25147e953a070b1",
         bytes: 742_090_464,
     }],
+};
+
+pub static NEMOTRON_DIARIZATION: Model = Model {
+    id: "nvidia/Nemotron-3-Diarization",
+    label: "Nemotron 3 Diarization",
+    source: "https://huggingface.co/nvidia/Nemotron-3-Diarization/resolve/52a432672732425e4c19765b9fec9b5810e6f4ba/",
+    bundle: Some("nemotron-3-diarization"),
+    artifact_urls: &[],
+    artifacts: &[
+        Artifact {
+            filename: "config.json",
+            bytes: 1_458,
+            sha256: "dd795ec07ffa09acf18d231aa3fa8642aa5c521760953754e02559a7413b6873",
+        },
+        Artifact {
+            filename: "processor_config.json",
+            bytes: 623,
+            sha256: "91726746788a024a2f0f2f699a6c3667f0d74e6a0e9288fc44fe3018e23af68e",
+        },
+        Artifact {
+            filename: "model.safetensors",
+            bytes: 396_954_592,
+            sha256: "c074d86335b3b794f8fa5edc25594558f128bdb3914d27806a3a5a2e44963cb6",
+        },
+    ],
 };
 
 pub static SPEECH_TRANSLATION: Model = Model {

@@ -5,6 +5,7 @@ import HeadsetMicRoundedIcon from "@mui/icons-material/HeadsetMicRounded";
 import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
 import MemoryRoundedIcon from "@mui/icons-material/MemoryRounded";
 import NorthEastRoundedIcon from "@mui/icons-material/NorthEastRounded";
+import PeopleOutlineRoundedIcon from "@mui/icons-material/PeopleOutlineRounded";
 import RecordVoiceOverRoundedIcon from "@mui/icons-material/RecordVoiceOverRounded";
 import RuleRoundedIcon from "@mui/icons-material/RuleRounded";
 import SwapHorizRoundedIcon from "@mui/icons-material/SwapHorizRounded";
@@ -104,7 +105,7 @@ export function Layout() {
                 sx={{
                   justifyContent: "flex-start",
                   bgcolor: pathname === href ? "primary.light" : undefined,
-                  whiteSpace: "nowrap",
+                  textAlign: "left",
                 }}
               >
                 {title}
@@ -195,6 +196,13 @@ const features = [
     model: "MaAI · 日本語 MC-VAP",
     description: "二人の音声から次の発話を予測する。",
     Icon: SwapHorizRoundedIcon,
+  },
+  {
+    href: "/diarization",
+    title: "話者ダイアライゼーション",
+    model: "Nemotron 3 Diarization",
+    description: "誰がいつ話したか、発話の重なりとあわせて確認する。",
+    Icon: PeopleOutlineRoundedIcon,
   },
 ];
 

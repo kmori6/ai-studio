@@ -25,7 +25,8 @@ type ModelState = {
     | "decision"
     | "full-duplex"
     | "llm"
-    | "ocr";
+    | "ocr"
+    | "diarization";
   id: string;
   label: string;
   bytes: number;

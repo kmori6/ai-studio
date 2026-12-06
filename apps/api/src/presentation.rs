@@ -1,5 +1,6 @@
 mod asr;
 mod cloud;
+mod diarization;
 mod full_duplex;
 mod llm;
 mod local;
@@ -53,6 +54,7 @@ pub fn router(state: State) -> Router {
     Router::new()
         .merge(asr::router())
         .merge(cloud::router())
+        .merge(diarization::router())
         .merge(full_duplex::router())
         .merge(llm::router())
         .merge(tts::router())

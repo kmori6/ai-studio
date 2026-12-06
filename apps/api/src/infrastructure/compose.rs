@@ -14,8 +14,8 @@ use crate::{
     domain::{
         asr::AsrProfile,
         model::{
-            D1, HARU, IRODORI, NEMOTRON, PADDLE_OCR, QWEN, SPEECH_TRANSLATION, Service,
-            TEXT_TRANSLATION,
+            D1, HARU, IRODORI, NEMOTRON, NEMOTRON_DIARIZATION, PADDLE_OCR, QWEN,
+            SPEECH_TRANSLATION, Service, TEXT_TRANSLATION,
         },
     },
 };
@@ -33,6 +33,8 @@ pub const VAD_WS: &str = "ws://127.0.0.1:8797";
 pub const VAP_HTTP: &str = "http://127.0.0.1:8798";
 pub const VAP_WS: &str = "ws://127.0.0.1:8798";
 pub const OCR_HTTP: &str = "http://127.0.0.1:8806";
+pub const DIARIZATION_HTTP: &str = "http://127.0.0.1:8807";
+pub const DIARIZATION_WS: &str = "ws://127.0.0.1:8807";
 pub const TEXT_TRANSLATION_HTTP: &str = "http://127.0.0.1:8805";
 pub const TRANSLATION_HTTP: &str = "http://127.0.0.1:8804";
 pub const TTS_HTTP: &str = "http://127.0.0.1:8799";
@@ -122,6 +124,7 @@ impl Compose {
         match self.service {
             Service::Asr => ASR_HTTP,
             Service::Ocr => OCR_HTTP,
+            Service::Diarization => DIARIZATION_HTTP,
             Service::Tts => TTS_HTTP,
             Service::Translation => TRANSLATION_HTTP,
             Service::TextTranslation => TEXT_TRANSLATION_HTTP,
@@ -176,6 +179,15 @@ impl Compose {
                     PADDLE_OCR.bundle.expect("OCR model bundle"),
                 )
                 .env("STUDIO_OCR_TOKEN", &self.token),
+            Service::Diarization => command
+                .env("STUDIO_DIARIZATION_MODEL_DIR", &self.model_dir)
+                .env(
+                    "STUDIO_DIARIZATION_MODEL_BUNDLE",
+                    NEMOTRON_DIARIZATION
+                        .bundle
+                        .expect("Diarization model bundle"),
+                )
+                .env("STUDIO_DIARIZATION_TOKEN", &self.token),
             Service::Decision => command
                 .env("STUDIO_DECISION_MODEL_DIR", &self.model_dir)
                 .env(
@@ -223,7 +235,7 @@ impl InferenceService for Compose {
         .await?;
         let (protected, seconds) = match self.service {
             Service::Asr => ("/v1/models", 45),
-            Service::Tts | Service::Decision => ("/health", 120),
+            Service::Tts | Service::Decision | Service::Diarization => ("/health", 120),
             Service::FullDuplex
             | Service::Translation
             | Service::TextTranslation

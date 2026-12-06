@@ -6,8 +6,8 @@ mod presentation;
 use anyhow::Result;
 use application::{ManagedService, Studio};
 use domain::model::{
-    D1, HARU, IRODORI, Model, NEMOTRON, PADDLE_OCR, QWEN, SPEECH_TRANSLATION, Service,
-    TEXT_TRANSLATION,
+    D1, HARU, IRODORI, Model, NEMOTRON, NEMOTRON_DIARIZATION, PADDLE_OCR, QWEN, SPEECH_TRANSLATION,
+    Service, TEXT_TRANSLATION,
 };
 use infrastructure::{
     compose::{
@@ -104,6 +104,12 @@ async fn main() -> Result<()> {
             &PADDLE_OCR,
             "STUDIO_OCR_MODEL_DIR",
             "apps/ocr/models",
+        ),
+        managed(
+            Service::Diarization,
+            &NEMOTRON_DIARIZATION,
+            "STUDIO_DIARIZATION_MODEL_DIR",
+            "apps/diarization/models",
         ),
     ]));
     let app = presentation::router(State {

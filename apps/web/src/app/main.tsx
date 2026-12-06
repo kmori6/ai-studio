@@ -23,6 +23,11 @@ const OcrPage = lazy(async () => ({
   default: (await import("../features/ocr/ocr-page")).OcrPage,
 }));
 
+const DiarizationPage = lazy(async () => ({
+  default: (await import("../features/diarization/diarization-page"))
+    .DiarizationPage,
+}));
+
 const VadPage = lazy(async () => ({
   default: (await import("../features/vad/vad-page")).VadPage,
 }));
@@ -124,6 +129,18 @@ createRoot(root).render(
                   }
                 >
                   <VapPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="diarization"
+              element={
+                <Suspense
+                  fallback={
+                    <LinearProgress aria-label="話者ダイアライゼーションを読み込み中" />
+                  }
+                >
+                  <DiarizationPage />
                 </Suspense>
               }
             />
