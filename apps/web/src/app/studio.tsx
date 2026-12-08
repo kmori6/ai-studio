@@ -5,6 +5,7 @@ import DocumentScannerOutlinedIcon from "@mui/icons-material/DocumentScannerOutl
 import GraphicEqRoundedIcon from "@mui/icons-material/GraphicEqRounded";
 import HeadsetMicRoundedIcon from "@mui/icons-material/HeadsetMicRounded";
 import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
+import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import MemoryRoundedIcon from "@mui/icons-material/MemoryRounded";
 import NorthEastRoundedIcon from "@mui/icons-material/NorthEastRounded";
 import PeopleOutlineRoundedIcon from "@mui/icons-material/PeopleOutlineRounded";
@@ -206,6 +207,13 @@ const features = [
     model: "PaddleOCR-VL-1.8",
     description: "画像や PDF から本文・表・数式を読み取る。",
     Icon: DocumentScannerOutlinedIcon,
+  },
+  {
+    href: "/image-generation",
+    title: "画像生成",
+    model: "Ming-Image-0.2-Design / GPT-Image-2.6",
+    description: "文章から画像を生成する。",
+    Icon: ImageOutlinedIcon,
   },
   {
     href: "/vad",

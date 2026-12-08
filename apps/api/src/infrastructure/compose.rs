@@ -14,9 +14,9 @@ use crate::{
     domain::{
         asr::AsrProfile,
         model::{
-            D1, EMBEDDING_GEMMA, HARU, IRODORI, MEANVC2, NEMOTRON, NEMOTRON_DIARIZATION,
-            PADDLE_OCR, QWEN, SPEECH_ENHANCEMENT, SPEECH_SEPARATION, SPEECH_TRANSLATION, Service,
-            TEXT_TRANSLATION,
+            D1, EMBEDDING_GEMMA, HARU, IRODORI, MEANVC2, MING_IMAGE, NEMOTRON,
+            NEMOTRON_DIARIZATION, PADDLE_OCR, QWEN, SPEECH_ENHANCEMENT, SPEECH_SEPARATION,
+            SPEECH_TRANSLATION, Service, TEXT_TRANSLATION,
         },
     },
 };
@@ -34,6 +34,8 @@ pub const VAD_WS: &str = "ws://127.0.0.1:8797";
 pub const VAP_HTTP: &str = "http://127.0.0.1:8798";
 pub const VAP_WS: &str = "ws://127.0.0.1:8798";
 pub const OCR_HTTP: &str = "http://127.0.0.1:8806";
+pub const IMAGE_HTTP: &str = "http://127.0.0.1:8812";
+pub const IMAGE_CLOUD_HTTP: &str = "http://127.0.0.1:8813";
 pub const DIARIZATION_HTTP: &str = "http://127.0.0.1:8807";
 pub const DIARIZATION_WS: &str = "ws://127.0.0.1:8807";
 pub const EMBEDDING_HTTP: &str = "http://127.0.0.1:8808";
@@ -130,6 +132,7 @@ impl Compose {
         match self.service {
             Service::Asr => ASR_HTTP,
             Service::Ocr => OCR_HTTP,
+            Service::ImageGeneration => IMAGE_HTTP,
             Service::Diarization => DIARIZATION_HTTP,
             Service::Embedding => EMBEDDING_HTTP,
             Service::SpeechEnhancement => SPEECH_ENHANCEMENT_HTTP,
@@ -196,6 +199,13 @@ impl Compose {
                     PADDLE_OCR.bundle.expect("OCR model bundle"),
                 )
                 .env("STUDIO_OCR_TOKEN", &self.token),
+            Service::ImageGeneration => command
+                .env("STUDIO_IMAGE_MODEL_DIR", &self.model_dir)
+                .env(
+                    "STUDIO_IMAGE_MODEL_BUNDLE",
+                    MING_IMAGE.bundle.expect("Ming model bundle"),
+                )
+                .env("STUDIO_IMAGE_TOKEN", &self.token),
             Service::Diarization => command
                 .env("STUDIO_DIARIZATION_MODEL_DIR", &self.model_dir)
                 .env(
@@ -279,6 +289,7 @@ impl InferenceService for Compose {
             | Service::VoiceConversion
             | Service::Decision
             | Service::Diarization
+            | Service::ImageGeneration
             | Service::Embedding => ("/health", 120),
             Service::SpeechEnhancement | Service::SpeechSeparation => ("/health", 45),
             Service::FullDuplex

@@ -40,6 +40,11 @@ const OcrPage = lazy(async () => ({
   default: (await import("../features/ocr/ocr-page")).OcrPage,
 }));
 
+const ImageGenerationPage = lazy(async () => ({
+  default: (await import("../features/image-generation/image-generation-page"))
+    .ImageGenerationPage,
+}));
+
 const DiarizationPage = lazy(async () => ({
   default: (await import("../features/diarization/diarization-page"))
     .DiarizationPage,
@@ -162,6 +167,18 @@ createRoot(root).render(
                   }
                 >
                   <OcrPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="image-generation"
+              element={
+                <Suspense
+                  fallback={
+                    <LinearProgress aria-label="画像生成画面を読み込み中" />
+                  }
+                >
+                  <ImageGenerationPage />
                 </Suspense>
               }
             />

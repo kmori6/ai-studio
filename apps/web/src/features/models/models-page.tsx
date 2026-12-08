@@ -26,6 +26,7 @@ type ModelState = {
     | "full-duplex"
     | "llm"
     | "ocr"
+    | "image-generation"
     | "diarization"
     | "embedding"
     | "speech-enhancement"

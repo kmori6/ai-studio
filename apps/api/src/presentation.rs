@@ -3,6 +3,7 @@ mod cloud;
 mod diarization;
 mod embedding;
 mod full_duplex;
+mod image_generation;
 mod llm;
 mod local;
 mod ocr;
@@ -48,6 +49,7 @@ pub struct State {
     pub decision_cloud: Arc<OnDemandCompose>,
     pub full_duplex_cloud: Arc<OnDemandCompose>,
     pub llm_cloud: Arc<OnDemandCompose>,
+    pub image_cloud: Arc<OnDemandCompose>,
     pub vad: Arc<OnDemandCompose>,
     pub vap: Arc<OnDemandCompose>,
     pub internal_token: String,
@@ -63,6 +65,7 @@ pub fn router(state: State, tailscale_origin: Option<String>) -> Router {
         .merge(speech_enhancement::router())
         .merge(speech_separation::router())
         .merge(full_duplex::router())
+        .merge(image_generation::router())
         .merge(llm::router())
         .merge(tts::router())
         .merge(voice_conversion::router())
@@ -255,6 +258,7 @@ async fn send_multipart(
         CONTENT_TYPE,
         CACHE_CONTROL,
         HeaderName::from_static("x-irodori-seed"),
+        HeaderName::from_static("x-image-seed"),
     ]
     .into_iter()
     .filter_map(|name| {

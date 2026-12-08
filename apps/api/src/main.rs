@@ -6,13 +6,14 @@ mod presentation;
 use anyhow::Result;
 use application::{ManagedService, Studio};
 use domain::model::{
-    D1, EMBEDDING_GEMMA, HARU, IRODORI, MEANVC2, Model, NEMOTRON, NEMOTRON_DIARIZATION, PADDLE_OCR,
-    QWEN, SPEECH_ENHANCEMENT, SPEECH_SEPARATION, SPEECH_TRANSLATION, Service, TEXT_TRANSLATION,
+    D1, EMBEDDING_GEMMA, HARU, IRODORI, MEANVC2, MING_IMAGE, Model, NEMOTRON, NEMOTRON_DIARIZATION,
+    PADDLE_OCR, QWEN, SPEECH_ENHANCEMENT, SPEECH_SEPARATION, SPEECH_TRANSLATION, Service,
+    TEXT_TRANSLATION,
 };
 use infrastructure::{
     compose::{
-        ASR_HTTP, ASR_WS, Compose, DECISION_HTTP, FULL_DUPLEX_CLOUD_HTTP, LLM_CLOUD_HTTP,
-        OnDemandCompose, VAD_HTTP, VAP_HTTP,
+        ASR_HTTP, ASR_WS, Compose, DECISION_HTTP, FULL_DUPLEX_CLOUD_HTTP, IMAGE_CLOUD_HTTP,
+        LLM_CLOUD_HTTP, OnDemandCompose, VAD_HTTP, VAP_HTTP,
     },
     model_store::ModelFolder,
 };
@@ -112,6 +113,12 @@ async fn main() -> Result<()> {
             "apps/ocr/models",
         ),
         managed(
+            Service::ImageGeneration,
+            &MING_IMAGE,
+            "STUDIO_IMAGE_MODEL_DIR",
+            "apps/image/models",
+        ),
+        managed(
             Service::Diarization,
             &NEMOTRON_DIARIZATION,
             "STUDIO_DIARIZATION_MODEL_DIR",
@@ -167,6 +174,13 @@ async fn main() -> Result<()> {
             service: "full-duplex-cloud",
             origin: FULL_DUPLEX_CLOUD_HTTP,
             token_env: "STUDIO_FULL_DUPLEX_TOKEN",
+            startup: tokio::sync::Mutex::new(()),
+        }),
+        image_cloud: Arc::new(OnDemandCompose {
+            root: root.clone(),
+            service: "image-generation-cloud",
+            origin: IMAGE_CLOUD_HTTP,
+            token_env: "STUDIO_IMAGE_TOKEN",
             startup: tokio::sync::Mutex::new(()),
         }),
         llm_cloud: Arc::new(OnDemandCompose {

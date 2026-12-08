@@ -1,0 +1,58 @@
+[project]
+name = "ai-studio-image-generation"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["fastapi", "httpx", "python-multipart", "uvicorn[standard]"]
+
+[project.optional-dependencies]
+local = [
+    "aiohttp>=3.11.8",
+    "alembic",
+    "av>=17.1.0",
+    "blake3",
+    "comfy-aimdo==0.6.2",
+    "comfy-kitchen==0.2.42",
+    "einops",
+    "filelock",
+    "numpy>=1.25",
+    "pillow>=10.1",
+    "psutil",
+    "pyyaml",
+    "requests",
+    "safetensors>=0.4.2",
+    "scipy",
+    "sentencepiece",
+    "simpleeval>=1.0",
+    "sqlalchemy>=2.0",
+    "tokenizers>=0.13.3",
+    "torch==2.15.0+cu132",
+    "torchsde",
+    "torchvision==0.29.2+cu132",
+    "tqdm",
+    "transformers>=4.50.3",
+    "yarl>=1.18",
+]
+
+[dependency-groups]
+dev = ["mypy", "ruff"]
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch" }
+torchvision = { index = "pytorch" }
+
+[[tool.uv.index]]
+name = "pytorch"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+[tool.ruff]
+src = ["src"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+mypy_path = "src"
+explicit_package_bases = true

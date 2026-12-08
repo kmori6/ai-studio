@@ -557,3 +557,54 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+
+  image-generation:
+    profiles: [image-generation]
+    platform: linux/amd64
+    build:
+      context: ./apps/image
+      dockerfile: docker/Dockerfile
+      target: local
+    environment:
+      STUDIO_IMAGE_MODEL_PATH: "/models/${STUDIO_IMAGE_MODEL_BUNDLE:-ming-image-0.2-design}"
+      STUDIO_IMAGE_TOKEN: "${STUDIO_IMAGE_TOKEN:-}"
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    ports:
+      - "127.0.0.1:8812:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_IMAGE_MODEL_DIR:-./apps/image/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  image-generation-cloud:
+    profiles: [image-generation-cloud]
+    platform: linux/amd64
+    build:
+      context: ./apps/image
+      dockerfile: docker/Dockerfile
+      target: cloud
+    env_file:
+      - path: ./apps/image/.env
+        required: false
+    environment:
+      STUDIO_IMAGE_TOKEN: "${STUDIO_IMAGE_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8813:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

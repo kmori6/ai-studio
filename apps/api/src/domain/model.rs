@@ -9,6 +9,7 @@ pub enum Service {
     FullDuplex,
     Llm,
     Ocr,
+    ImageGeneration,
     Diarization,
     Embedding,
     SpeechEnhancement,
@@ -16,7 +17,7 @@ pub enum Service {
 }
 
 impl Service {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::Asr,
         Self::Tts,
         Self::VoiceConversion,
@@ -26,6 +27,7 @@ impl Service {
         Self::FullDuplex,
         Self::Llm,
         Self::Ocr,
+        Self::ImageGeneration,
         Self::Diarization,
         Self::Embedding,
         Self::SpeechEnhancement,
@@ -43,6 +45,7 @@ impl Service {
             Self::FullDuplex => "full-duplex",
             Self::Llm => "llm",
             Self::Ocr => "ocr",
+            Self::ImageGeneration => "image-generation",
             Self::Diarization => "diarization",
             Self::Embedding => "embedding",
             Self::SpeechEnhancement => "speech-enhancement",
@@ -349,6 +352,31 @@ pub static TEXT_TRANSLATION: Model = Model {
             filename: "tokenizer_config.json",
             bytes: 165_815,
             sha256: "53bd8581b601a8ee9caefeb988207de50b3fc0b733295bdf5ad68dec4cc0b07c",
+        },
+    ],
+};
+
+pub static MING_IMAGE: Model = Model {
+    id: "inclusionAI/Ming-Image-0.2-Design",
+    label: "Ming-Image-0.2-Design · INT8 / W4A8",
+    source: "https://modelscope.cn/models/Comfy-Org/Ming-Image/resolve/cc2396e62ced59382c13b18d5bfbba20450cd820/",
+    bundle: Some("ming-image-0.2-design"),
+    artifact_urls: &[],
+    artifacts: &[
+        Artifact {
+            filename: "diffusion_models/ming_image_0.2_design_int8_convrot.safetensors",
+            bytes: 6_175_239_953,
+            sha256: "40732a86d99e47df8decc99acdee45ee42fd5d7ea6d3c70d5b6d40ec999a55a1",
+        },
+        Artifact {
+            filename: "text_encoders/ming_image_0.2_ling_mini_2.0_w4a8.safetensors",
+            bytes: 12_813_574_339,
+            sha256: "568f398909e5333877f8eae6167f97550541b6b568cf130da7b6900083c20cb0",
+        },
+        Artifact {
+            filename: "vae/ming_image_vae_bf16.safetensors",
+            bytes: 253_816_696,
+            sha256: "7f5bed402dc8c77dc2e0ab1929a85d4df433b7cf7b599dfa8c353da98db0b90a",
         },
     ],
 };
