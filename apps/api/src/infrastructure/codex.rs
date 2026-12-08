@@ -45,7 +45,7 @@ impl Codex {
                 "-c",
                 "cli_auth_credentials_store=\"ephemeral\"",
                 "-c",
-                "model_reasoning_effort=\"low\"",
+                "model_reasoning_effort=\"high\"",
             ])
             .current_dir(directory)
             .env_clear()
@@ -100,7 +100,7 @@ impl Codex {
                         "ephemeral":true,
                         "sandbox":"read-only",
                         "approvalPolicy":"never",
-                        "model":"gpt-6.2-sol",
+                        "model":"gpt-6-luna",
                         "developerInstructions":instructions,
                         "dynamicTools":tools
                     }),
