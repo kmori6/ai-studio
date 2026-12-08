@@ -1,0 +1,40 @@
+[project]
+name = "ai-studio-speech-separation"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "einops",
+    "fastapi",
+    "numpy",
+    "python-multipart",
+    "rotary-embedding-torch==0.8.3",
+    "torch==2.10.0+cu128",
+    "uvicorn[standard]",
+]
+
+[dependency-groups]
+dev = ["mypy", "ruff"]
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch" }
+
+[[tool.uv.index]]
+name = "pytorch"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.ruff]
+src = ["src"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+mypy_path = "src"
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["mossformer2_ss", "mossformer2_ss.*"]
+ignore_missing_imports = true

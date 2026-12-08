@@ -8,6 +8,7 @@ mod local;
 mod ocr;
 mod socket;
 mod speech_enhancement;
+mod speech_separation;
 mod translation;
 mod tts;
 mod vad;
@@ -60,6 +61,7 @@ pub fn router(state: State, tailscale_origin: Option<String>) -> Router {
         .merge(diarization::router())
         .merge(embedding::router())
         .merge(speech_enhancement::router())
+        .merge(speech_separation::router())
         .merge(full_duplex::router())
         .merge(llm::router())
         .merge(tts::router())

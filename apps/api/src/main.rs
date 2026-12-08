@@ -7,7 +7,7 @@ use anyhow::Result;
 use application::{ManagedService, Studio};
 use domain::model::{
     D1, EMBEDDING_GEMMA, HARU, IRODORI, MEANVC2, Model, NEMOTRON, NEMOTRON_DIARIZATION, PADDLE_OCR,
-    QWEN, SPEECH_ENHANCEMENT, SPEECH_TRANSLATION, Service, TEXT_TRANSLATION,
+    QWEN, SPEECH_ENHANCEMENT, SPEECH_SEPARATION, SPEECH_TRANSLATION, Service, TEXT_TRANSLATION,
 };
 use infrastructure::{
     compose::{
@@ -128,6 +128,12 @@ async fn main() -> Result<()> {
             &SPEECH_ENHANCEMENT,
             "STUDIO_SPEECH_ENHANCEMENT_MODEL_DIR",
             "apps/se/models",
+        ),
+        managed(
+            Service::SpeechSeparation,
+            &SPEECH_SEPARATION,
+            "STUDIO_SPEECH_SEPARATION_MODEL_DIR",
+            "apps/ss/models",
         ),
     ]));
     let state = State {

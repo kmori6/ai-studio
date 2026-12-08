@@ -25,6 +25,12 @@ const SpeechEnhancementPage = lazy(async () => ({
   ).SpeechEnhancementPage,
 }));
 
+const SpeechSeparationPage = lazy(async () => ({
+  default: (
+    await import("../features/speech-separation/speech-separation-page")
+  ).SpeechSeparationPage,
+}));
+
 const TranslationPage = lazy(async () => ({
   default: (await import("../features/translation/translation-page"))
     .TranslationPage,
@@ -132,6 +138,18 @@ createRoot(root).render(
                   }
                 >
                   <SpeechEnhancementPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="speech-separation"
+              element={
+                <Suspense
+                  fallback={
+                    <LinearProgress aria-label="音声分離画面を読み込み中" />
+                  }
+                >
+                  <SpeechSeparationPage />
                 </Suspense>
               }
             />

@@ -1,0 +1,15 @@
+This service uses the MossFormer2 speech separation modules from Alibaba's
+ClearerVoice-Studio, released under Apache-2.0. The Docker image extracts those
+modules from the clearvoice 0.1.2 wheel. AI Studio removes an unused torchinfo
+import and supplies channel-wise LayerNorm using PyTorch in mossformer2_block.py.
+
+ClearerVoice-Studio credits SpeechBrain's dual-path architecture (Apache-2.0)
+and Phil Wang's FLASH-pytorch (MIT). The image includes both license texts.
+
+https://github.com/modelscope/ClearerVoice-Studio/blob/6b3774dc79c46ae8bed2a4fa5f706f0ac8c75c61/LICENSE
+https://github.com/speechbrain/speechbrain/blob/c672b6607d195b1fd2bf6e66c4b1eb281798bc02/LICENSE
+https://github.com/lucidrains/FLASH-pytorch/blob/ef3bee782565e2e71815572186efdc2d8377fc6c/LICENSE
+
+The separately downloaded MossFormer2_SS_16K checkpoint is published by
+Alibaba Speech Lab under Apache-2.0.
+https://huggingface.co/alibabasglab/MossFormer2_SS_16K/blob/407cb030cd66340918ebb6c8cc63b18f8592cdbe/README.md

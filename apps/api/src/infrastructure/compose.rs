@@ -15,7 +15,8 @@ use crate::{
         asr::AsrProfile,
         model::{
             D1, EMBEDDING_GEMMA, HARU, IRODORI, MEANVC2, NEMOTRON, NEMOTRON_DIARIZATION,
-            PADDLE_OCR, QWEN, SPEECH_ENHANCEMENT, SPEECH_TRANSLATION, Service, TEXT_TRANSLATION,
+            PADDLE_OCR, QWEN, SPEECH_ENHANCEMENT, SPEECH_SEPARATION, SPEECH_TRANSLATION, Service,
+            TEXT_TRANSLATION,
         },
     },
 };
@@ -37,6 +38,7 @@ pub const DIARIZATION_HTTP: &str = "http://127.0.0.1:8807";
 pub const DIARIZATION_WS: &str = "ws://127.0.0.1:8807";
 pub const EMBEDDING_HTTP: &str = "http://127.0.0.1:8808";
 pub const SPEECH_ENHANCEMENT_HTTP: &str = "http://127.0.0.1:8809";
+pub const SPEECH_SEPARATION_HTTP: &str = "http://127.0.0.1:8811";
 pub const TEXT_TRANSLATION_HTTP: &str = "http://127.0.0.1:8805";
 pub const TRANSLATION_HTTP: &str = "http://127.0.0.1:8804";
 pub const TTS_HTTP: &str = "http://127.0.0.1:8799";
@@ -131,6 +133,7 @@ impl Compose {
             Service::Diarization => DIARIZATION_HTTP,
             Service::Embedding => EMBEDDING_HTTP,
             Service::SpeechEnhancement => SPEECH_ENHANCEMENT_HTTP,
+            Service::SpeechSeparation => SPEECH_SEPARATION_HTTP,
             Service::Tts => TTS_HTTP,
             Service::VoiceConversion => VC_HTTP,
             Service::Translation => TRANSLATION_HTTP,
@@ -216,6 +219,15 @@ impl Compose {
                     SPEECH_ENHANCEMENT.artifacts[0].filename,
                 )
                 .env("STUDIO_SPEECH_ENHANCEMENT_TOKEN", &self.token),
+            Service::SpeechSeparation => command
+                .env("STUDIO_SPEECH_SEPARATION_MODEL_DIR", &self.model_dir)
+                .env(
+                    "STUDIO_SPEECH_SEPARATION_MODEL_BUNDLE",
+                    SPEECH_SEPARATION
+                        .bundle
+                        .expect("Speech separation model bundle"),
+                )
+                .env("STUDIO_SPEECH_SEPARATION_TOKEN", &self.token),
             Service::Decision => command
                 .env("STUDIO_DECISION_MODEL_DIR", &self.model_dir)
                 .env(
@@ -268,7 +280,7 @@ impl InferenceService for Compose {
             | Service::Decision
             | Service::Diarization
             | Service::Embedding => ("/health", 120),
-            Service::SpeechEnhancement => ("/health", 45),
+            Service::SpeechEnhancement | Service::SpeechSeparation => ("/health", 45),
             Service::FullDuplex
             | Service::Translation
             | Service::TextTranslation

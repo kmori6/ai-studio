@@ -527,3 +527,33 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+
+  speech-separation:
+    profiles: [speech-separation]
+    platform: linux/amd64
+    build:
+      context: ./apps/ss
+      dockerfile: docker/Dockerfile
+    environment:
+      STUDIO_SPEECH_SEPARATION_MODEL_PATH: "/models/${STUDIO_SPEECH_SEPARATION_MODEL_BUNDLE:-mossformer2-ss-16k}/last_best_checkpoint.pt"
+      STUDIO_SPEECH_SEPARATION_TOKEN: "${STUDIO_SPEECH_SEPARATION_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8811:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_SPEECH_SEPARATION_MODEL_DIR:-./apps/ss/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

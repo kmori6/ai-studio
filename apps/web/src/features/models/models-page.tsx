@@ -28,7 +28,8 @@ type ModelState = {
     | "ocr"
     | "diarization"
     | "embedding"
-    | "speech-enhancement";
+    | "speech-enhancement"
+    | "speech-separation";
   id: string;
   label: string;
   bytes: number;

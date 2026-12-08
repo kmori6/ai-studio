@@ -12,10 +12,11 @@ pub enum Service {
     Diarization,
     Embedding,
     SpeechEnhancement,
+    SpeechSeparation,
 }
 
 impl Service {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::Asr,
         Self::Tts,
         Self::VoiceConversion,
@@ -28,6 +29,7 @@ impl Service {
         Self::Diarization,
         Self::Embedding,
         Self::SpeechEnhancement,
+        Self::SpeechSeparation,
     ];
 
     pub fn slug(self) -> &'static str {
@@ -44,6 +46,7 @@ impl Service {
             Self::Diarization => "diarization",
             Self::Embedding => "embedding",
             Self::SpeechEnhancement => "speech-enhancement",
+            Self::SpeechSeparation => "speech-separation",
         }
     }
 
@@ -219,6 +222,19 @@ pub static SPEECH_ENHANCEMENT: Model = Model {
         filename: "NVIDIA-NemotronLabs-RE-USE-10M-F32.gguf",
         bytes: 38_519_136,
         sha256: "827faf209c6988b9cfd07b08ee7f212a7b2eeb7870a25380df671d55338b3879",
+    }],
+};
+
+pub static SPEECH_SEPARATION: Model = Model {
+    id: "alibabasglab/MossFormer2_SS_16K",
+    label: "MossFormer2_SS_16K",
+    source: "https://modelscope.cn/models/alibabasglab/MossFormer2_SS_16K/resolve/8fc87842bf76256bfee24773bee8b67ce5763745/",
+    bundle: Some("mossformer2-ss-16k"),
+    artifact_urls: &[],
+    artifacts: &[Artifact {
+        filename: "last_best_checkpoint.pt",
+        bytes: 670_353_271,
+        sha256: "00a3a48bda492db1e829b85dd443f8f43a43039a3e90f1a24962ea9caf14a11a",
     }],
 };
 

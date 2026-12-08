@@ -1,3 +1,4 @@
+import CallSplitRoundedIcon from "@mui/icons-material/CallSplitRounded";
 import ChatBubbleOutlineRoundedIcon from "@mui/icons-material/ChatBubbleOutlineRounded";
 import DataArrayRoundedIcon from "@mui/icons-material/DataArrayRounded";
 import DocumentScannerOutlinedIcon from "@mui/icons-material/DocumentScannerOutlined";
@@ -184,6 +185,13 @@ const features = [
     model: "NemotronLabs RE-USE",
     description: "録音の雑音や残響を抑え、処理前後を聴き比べる。",
     Icon: TuneRoundedIcon,
+  },
+  {
+    href: "/speech-separation",
+    title: "音声分離",
+    model: "MossFormer2_SS_16K",
+    description: "重なった2人の声を分け、個別に聴く。",
+    Icon: CallSplitRoundedIcon,
   },
   {
     href: "/full-duplex",
