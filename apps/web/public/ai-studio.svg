@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>AI Studio</title>
+  <path d="M20 5h29a10 10 0 0 1 10 10v28L44 59H15A10 10 0 0 1 5 49V21Z" fill="#272039"/>
+  <g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 27h7l7-11 7 11h13" stroke="#c9baff"/>
+    <path d="M15 37h13l7 11 7-11h7" stroke="#ffb78d"/>
+  </g>
+</svg>

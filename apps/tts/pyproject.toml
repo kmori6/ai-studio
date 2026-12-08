@@ -1,0 +1,49 @@
+[project]
+name = "ai-studio-tts"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi",
+    "irodori-tts",
+    "python-multipart",
+    "soundfile",
+    "torch>=2.10,<2.11",
+    "torchaudio>=2.10,<2.11",
+    "uvicorn[standard]",
+]
+
+[dependency-groups]
+dev = ["mypy", "ruff"]
+
+[tool.uv]
+# The v5 package also declares dependencies for training and its Gradio demo.
+override-dependencies = [
+    "datasets; sys_platform != 'linux'",
+    "gradio; sys_platform != 'linux'",
+    "silentcipher; sys_platform != 'linux'",
+    "torchdata; sys_platform != 'linux'",
+    "wandb; sys_platform != 'linux'",
+]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+irodori-tts = { git = "https://github.com/Aratako/Irodori-TTS.git", rev = "2cb61fbec0594815809cb59ed01487b1c7157060" }
+dacvae = { git = "https://github.com/facebookresearch/dacvae", rev = "414c20785fc3a28373073ea8ef7a1316eeeaca6e" }
+torch = { index = "pytorch-cu128" }
+torchaudio = { index = "pytorch-cu128" }
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.ruff]
+src = ["src"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["irodori_tts.*", "soundfile"]
+ignore_missing_imports = true

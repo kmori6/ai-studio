@@ -1,0 +1,529 @@
+name: ai-studio
+
+services:
+  asr:
+    profiles: [asr]
+    platform: linux/amd64
+    build:
+      context: ./apps/asr/docker
+    command:
+      - serve
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --no-ui
+      - --gpu
+      - "0"
+      - --asr-model
+      - "/models/${STUDIO_ASR_MODEL_FILE:-model.gguf}"
+      - --asr.batching.enabled=false
+      - --asr.streaming.rnnt_right_context
+      - "${STUDIO_ASR_RIGHT_CONTEXT:-3}"
+      - "--asr.endpointing.enable=${STUDIO_ASR_ENDPOINTING:-false}"
+      - --max-upload-mb
+      - "64"
+    environment:
+      NEMO_SPEECH_HTTP_API_KEY: "${STUDIO_ASR_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8791:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_MODEL_DIR:-./apps/asr/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  decision:
+    profiles: [decision]
+    platform: linux/amd64
+    build:
+      context: ./apps/decision
+      dockerfile: docker/Dockerfile
+    environment:
+      TRITON_CACHE_DIR: /run/decision-kernels
+      DECISION_MODEL_PATH: "/models/${STUDIO_DECISION_MODEL_BUNDLE:-d1-omni-2b}"
+      STUDIO_DECISION_TOKEN: "${STUDIO_DECISION_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8792:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_DECISION_MODEL_DIR:-./apps/decision/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run/decision-kernels:exec,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  full-duplex:
+    profiles: [full-duplex]
+    platform: linux/amd64
+    build:
+      context: ./apps/full-duplex
+      dockerfile: docker/Dockerfile
+      target: local
+    environment:
+      HARU_MODEL_PATH: "/models/${STUDIO_FULL_DUPLEX_MODEL_BUNDLE:-haru-4b}"
+      STUDIO_FULL_DUPLEX_TOKEN: "${STUDIO_FULL_DUPLEX_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8793:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_FULL_DUPLEX_MODEL_DIR:-./apps/full-duplex/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  full-duplex-cloud:
+    profiles: [full-duplex-cloud]
+    platform: linux/amd64
+    build:
+      context: ./apps/full-duplex
+      dockerfile: docker/Dockerfile
+      target: cloud
+    env_file:
+      - path: ./apps/full-duplex/.env
+        required: false
+    environment:
+      STUDIO_FULL_DUPLEX_TOKEN: "${STUDIO_FULL_DUPLEX_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8794:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  llm:
+    profiles: [llm]
+    platform: linux/amd64
+    build:
+      context: ./apps/llm
+      dockerfile: docker/Dockerfile
+      target: local
+    command:
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --model
+      - "/models/${STUDIO_LLM_MODEL_BUNDLE:-qwen4-35b-a3b}/${STUDIO_LLM_MODEL_FILE:-Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf}"
+      - --alias
+      - qwen4-35b-a3b
+      - --no-ui
+      - --jinja
+      - --parallel
+      - "1"
+      - --ctx-size
+      - "${STUDIO_LLM_CONTEXT:-8192}"
+      - --no-context-shift
+      - --fit
+      - "on"
+      - --fit-target
+      - "1536"
+      - --lazy-mode
+      - "auto"
+      - --load-mode
+      - mmap
+      - --reasoning-format
+      - deepseek
+    environment:
+      LLAMA_API_KEY: "${STUDIO_LLM_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8795:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_LLM_MODEL_DIR:-./apps/llm/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  llm-cloud:
+    profiles: [llm-cloud]
+    platform: linux/amd64
+    build:
+      context: ./apps/llm
+      dockerfile: docker/Dockerfile
+      target: cloud
+    env_file:
+      - path: ./apps/llm/.env
+        required: false
+    environment:
+      STUDIO_LLM_TOKEN: "${STUDIO_LLM_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8796:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  vad:
+    profiles: [vad]
+    build:
+      context: ./apps/vad
+      dockerfile: docker/Dockerfile
+    environment:
+      STUDIO_VAD_TOKEN: "${STUDIO_VAD_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8797:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  vap:
+    profiles: [vap]
+    build:
+      context: ./apps/vap
+      dockerfile: docker/Dockerfile
+    environment:
+      STUDIO_VAP_TOKEN: "${STUDIO_VAP_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8798:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  tts:
+    profiles: [tts]
+    platform: linux/amd64
+    build:
+      context: ./apps/tts
+      dockerfile: docker/Dockerfile
+    environment:
+      IRODORI_MODEL_PATH: "/models/${STUDIO_TTS_MODEL_BUNDLE:-irodori-tts-v5-small}"
+      STUDIO_TTS_TOKEN: "${STUDIO_TTS_TOKEN:-}"
+      TORCHINDUCTOR_CACHE_DIR: /tmp/torchinductor
+    ports:
+      - "127.0.0.1:8799:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_TTS_MODEL_DIR:-./apps/tts/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  asr-cloud:
+    profiles: [asr-cloud]
+    build:
+      context: ./apps/asr
+      dockerfile: docker/cloud.Dockerfile
+    env_file:
+      - path: ./apps/asr/.env
+        required: false
+    environment:
+      STUDIO_ASR_TOKEN: "${STUDIO_ASR_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8801:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  voice-conversion:
+    profiles: [voice-conversion]
+    platform: linux/amd64
+    build:
+      context: ./apps/vc
+      dockerfile: docker/Dockerfile
+    environment:
+      STUDIO_VC_MODEL_PATH: "/models/${STUDIO_VC_MODEL_BUNDLE:-meanvc2}"
+      STUDIO_VC_TOKEN: "${STUDIO_VC_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8810:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_VC_MODEL_DIR:-./apps/vc/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  translation-cloud:
+    profiles: [translation-cloud]
+    build:
+      context: ./apps/translation
+      dockerfile: docker/Dockerfile
+    env_file:
+      - path: ./apps/translation/.env
+        required: false
+    environment:
+      STUDIO_TRANSLATION_TOKEN: "${STUDIO_TRANSLATION_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8802:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  decision-cloud:
+    profiles: [decision-cloud]
+    build:
+      context: ./apps/decision
+      dockerfile: docker/cloud.Dockerfile
+    env_file:
+      - path: ./apps/decision/.env
+        required: false
+    environment:
+      STUDIO_DECISION_TOKEN: "${STUDIO_DECISION_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8803:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  translation:
+    profiles: [translation]
+    platform: linux/amd64
+    image: ai-studio-translation
+    pull_policy: never
+    build:
+      context: ./apps/translation
+      dockerfile: docker/local.Dockerfile
+    environment:
+      TORCHINDUCTOR_CACHE_DIR: /tmp/torchinductor
+      STUDIO_TRANSLATION_MODEL_PATH: "/models/${STUDIO_TRANSLATION_MODEL_BUNDLE:-whisper-large-v3}"
+      STUDIO_TRANSLATION_TOKEN: "${STUDIO_TRANSLATION_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8804:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_TRANSLATION_MODEL_DIR:-./apps/translation/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  text-translation:
+    profiles: [text-translation]
+    platform: linux/amd64
+    image: ai-studio-translation
+    pull_policy: never
+    command: ["/app/.venv/bin/uvicorn", "presentation.text:app", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
+    environment:
+      TORCHINDUCTOR_CACHE_DIR: /tmp/torchinductor
+      STUDIO_TRANSLATION_MODEL_PATH: "/models/${STUDIO_TEXT_TRANSLATION_MODEL_BUNDLE:-hy-mt3-1.8b}"
+      STUDIO_TRANSLATION_TOKEN: "${STUDIO_TRANSLATION_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8805:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_TEXT_TRANSLATION_MODEL_DIR:-./apps/translation/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  ocr:
+    profiles: [ocr]
+    platform: linux/amd64
+    build:
+      context: ./apps/ocr
+      dockerfile: docker/Dockerfile
+    environment:
+      STUDIO_OCR_MODEL_PATH: "/models/${STUDIO_OCR_MODEL_BUNDLE:-paddleocr-vl-1.8}"
+      STUDIO_OCR_TOKEN: "${STUDIO_OCR_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8806:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_OCR_MODEL_DIR:-./apps/ocr/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  diarization:
+    profiles: [diarization]
+    platform: linux/amd64
+    build:
+      context: ./apps/diarization
+      dockerfile: docker/Dockerfile
+    environment:
+      STUDIO_DIARIZATION_MODEL_PATH: "/models/${STUDIO_DIARIZATION_MODEL_BUNDLE:-nemotron-3-diarization}"
+      STUDIO_DIARIZATION_TOKEN: "${STUDIO_DIARIZATION_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8807:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_DIARIZATION_MODEL_DIR:-./apps/diarization/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  embedding:
+    profiles: [embedding]
+    platform: linux/amd64
+    build:
+      context: ./apps/embedding
+      dockerfile: docker/Dockerfile
+    environment:
+      STUDIO_EMBEDDING_MODEL_PATH: "/models/${STUDIO_EMBEDDING_MODEL_BUNDLE:-embeddinggemma-2}"
+      STUDIO_EMBEDDING_TOKEN: "${STUDIO_EMBEDDING_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8808:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_EMBEDDING_MODEL_DIR:-./apps/embedding/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  speech-enhancement:
+    profiles: [speech-enhancement]
+    platform: linux/amd64
+    build:
+      context: ./apps/se
+      dockerfile: docker/Dockerfile
+    environment:
+      STUDIO_SPEECH_ENHANCEMENT_MODEL_PATH: "/models/${STUDIO_SPEECH_ENHANCEMENT_MODEL_FILE:-NVIDIA-NemotronLabs-RE-USE-10M-F32.gguf}"
+      STUDIO_SPEECH_ENHANCEMENT_TOKEN: "${STUDIO_SPEECH_ENHANCEMENT_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8809:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_SPEECH_ENHANCEMENT_MODEL_DIR:-./apps/se/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

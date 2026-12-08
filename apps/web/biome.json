@@ -1,0 +1,4 @@
+{
+  "formatter": { "indentStyle": "space" },
+  "files": { "includes": ["**", "!dist", "!public/gigaedge"] }
+}
