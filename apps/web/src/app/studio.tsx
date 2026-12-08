@@ -24,17 +24,23 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
+import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
+import { AgentPanel } from "../features/agent/agent-panel";
 
 export function Layout() {
   const { pathname } = useLocation();
+  const [agentOpen, setAgentOpen] = useState(false);
   return (
     <Box
       sx={{
         minHeight: "100dvh",
         height: { md: "100dvh" },
         display: { md: "grid" },
-        gridTemplateColumns: "204px minmax(0, 1fr)",
+        gridTemplateColumns: {
+          md: "204px minmax(0, 1fr)",
+          lg: agentOpen ? "204px minmax(0, 1fr) 350px" : "204px minmax(0, 1fr)",
+        },
         gridTemplateRows: { md: "minmax(0, 1fr)" },
       }}
     >
@@ -128,11 +134,28 @@ export function Layout() {
           py: { xs: 2, md: 2.5 },
           minWidth: 0,
           minHeight: 0,
-          overflowY: { md: "auto" },
+          display: "flex",
+          flexDirection: "column",
         }}
       >
-        <Outlet />
+        <Button
+          size="small"
+          startIcon={<ChatBubbleOutlineRoundedIcon />}
+          aria-controls="studio-agent"
+          aria-expanded={agentOpen}
+          onClick={() => setAgentOpen((value) => !value)}
+          sx={{ alignSelf: "flex-end", flexShrink: 0, mb: 1 }}
+        >
+          {agentOpen ? "エージェントを閉じる" : "エージェントを開く"}
+        </Button>
+        <Box
+          id="agent-page"
+          sx={{ minWidth: 0, minHeight: 0, flex: 1, overflowY: { md: "auto" } }}
+        >
+          <Outlet />
+        </Box>
       </Box>
+      <AgentPanel open={agentOpen} close={() => setAgentOpen(false)} />
     </Box>
   );
 }

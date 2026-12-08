@@ -1,3 +1,4 @@
+mod agent;
 mod asr;
 mod cloud;
 mod diarization;
@@ -41,6 +42,7 @@ use crate::{
 #[derive(Clone)]
 pub struct State {
     pub studio: Arc<Studio>,
+    pub agent: crate::infrastructure::agent::Agent,
     pub asr_http: &'static str,
     pub asr_ws: &'static str,
     pub decision_http: &'static str,
@@ -58,6 +60,7 @@ pub struct State {
 
 pub fn router(state: State, tailscale_origin: Option<String>) -> Router {
     Router::new()
+        .merge(agent::router())
         .merge(asr::router())
         .merge(cloud::router())
         .merge(diarization::router())

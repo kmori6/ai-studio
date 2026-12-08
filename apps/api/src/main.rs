@@ -145,6 +145,9 @@ async fn main() -> Result<()> {
     ]));
     let state = State {
         studio,
+        agent: infrastructure::agent::Agent::from_environment(Path::new(env!(
+            "CARGO_MANIFEST_DIR"
+        ))),
         asr_http: ASR_HTTP,
         asr_ws: ASR_WS,
         decision_http: DECISION_HTTP,
