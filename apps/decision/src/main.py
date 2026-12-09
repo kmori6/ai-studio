@@ -9,11 +9,11 @@ from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from application.decide import Decide
-from infrastructure.model import LiquidDecisionModel
+from infrastructure.model import SmaugDecisionModel
 from presentation.routes import router_for
 
 
-def create_app(model: LiquidDecisionModel, token: str) -> FastAPI:
+def create_app(model: SmaugDecisionModel, token: str) -> FastAPI:
     if not token:
         raise RuntimeError("Start Decision through the AI Studio API")
     authorization = f"Bearer {token}".encode()
@@ -44,7 +44,7 @@ def create_app(model: LiquidDecisionModel, token: str) -> FastAPI:
 
     @app.get("/ready")
     def ready() -> dict[str, object]:
-        return {"ready": True, "device": "gpu:0", "capabilities": ["decision"]}
+        return {"ready": True, "device": model.device, "capabilities": ["decision"]}
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -55,6 +55,6 @@ def create_app(model: LiquidDecisionModel, token: str) -> FastAPI:
 
 
 app = create_app(
-    LiquidDecisionModel(Path(os.environ["DECISION_MODEL_PATH"])),
+    SmaugDecisionModel(Path(os.environ["DECISION_MODEL_PATH"])),
     os.environ["STUDIO_DECISION_TOKEN"],
 )

@@ -5,15 +5,20 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+import soundfile
+from numpy.typing import NDArray
 from PIL import Image, ImageOps
 
 from application.decide import InvalidMedia, MediaUpload
+
+SAMPLE_RATE = 16000
+MAX_AUDIO_SECONDS = 30
 
 
 @contextmanager
 def prepare_media(
     upload: MediaUpload | None,
-) -> Iterator[list[Image.Image | dict[str, str]] | None]:
+) -> Iterator[Image.Image | NDArray | None]:
     if upload is None:
         yield None
         return
@@ -27,7 +32,7 @@ def prepare_media(
                 "画像を読み込めません。別の画像を選んでください。"
             ) from exc
         with converted:
-            yield [converted]
+            yield converted
         return
 
     with tempfile.TemporaryDirectory() as directory:
@@ -48,7 +53,7 @@ def prepare_media(
                     "-ac",
                     "1",
                     "-ar",
-                    "16000",
+                    str(SAMPLE_RATE),
                     "-c:a",
                     "pcm_s16le",
                     "-y",
@@ -65,4 +70,15 @@ def prepare_media(
                 "音声を読み込めません。別の音声を選んでください。"
             ) from exc
 
-        yield [{"type": "audio", "path": str(target)}]
+        try:
+            with soundfile.SoundFile(target) as audio:
+                audio.seek(max(0, len(audio) - SAMPLE_RATE * MAX_AUDIO_SECONDS))
+                samples = audio.read(dtype="float32")
+            if not samples.size:
+                raise ValueError("Empty audio")
+        except (RuntimeError, ValueError) as exc:
+            raise InvalidMedia(
+                "音声を読み込めません。別の音声を選んでください。"
+            ) from exc
+
+        yield samples

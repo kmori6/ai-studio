@@ -48,7 +48,7 @@ export function DecisionStudio() {
   const [mode, setMode] = useState<InputMode>("text");
   const [state, setState] = useState("");
   const [question, setQuestion] = useState("");
-  const [format, setFormat] = useState<FormatId>("noul");
+  const [format, setFormat] = useState<FormatId>("predicate");
   const [settings, setSettings] = useState(decisionSettings);
   const [file, setFile] = useState<File | null>(null);
   const [activity, setActivity] = useState<MediaActivity>("idle");
@@ -92,7 +92,23 @@ export function DecisionStudio() {
       loadedExample.current = null;
     }
     setFormat(next);
-    setSettings(decisionSettings());
+    setSettings({
+      ...decisionSettings(),
+      criteria:
+        next !== "predicate" &&
+        format !== "predicate" &&
+        settings.criteria !== previousExample?.settings.criteria
+          ? settings.criteria
+          : "",
+      rules:
+        settings.rules !== previousExample?.settings.rules
+          ? settings.rules
+          : "",
+      context:
+        settings.context !== previousExample?.settings.context
+          ? settings.context
+          : "",
+    });
     setResult(null);
     setError("");
   }
@@ -108,9 +124,6 @@ export function DecisionStudio() {
     try {
       if (input.mode === "text" && !input.state.trim()) {
         throw new Error("判定するテキストを入力してください。");
-      }
-      if ((format === "box" || format === "boxes") && input.mode !== "image") {
-        throw new Error("この回答形式では画像を選んでください。");
       }
       if (input.mode !== "text" && !input.file && !sampleFile) {
         throw new Error(
@@ -140,7 +153,6 @@ export function DecisionStudio() {
       setResult({
         data,
         seconds: (performance.now() - began) / 1000,
-        image: spec.type === "box" || spec.type === "boxes" ? attachment : null,
       });
     } catch (failure) {
       setError(
@@ -224,7 +236,7 @@ export function DecisionStudio() {
             fullWidth
             value={format}
             disabled={pending || activity !== "idle"}
-            helperText="モデルカード記載の全10通りに対応。質問はテキストで1件ずつ入力します。"
+            helperText="質問はテキストで1件ずつ入力します。"
             onChange={(event) => {
               const next = event.target.value;
               if (!Object.hasOwn(formats, next)) return;
@@ -233,7 +245,7 @@ export function DecisionStudio() {
           >
             {Object.entries(formats).map(([value, item]) => (
               <option key={value} value={value}>
-                {item.label}（{item.modelName}）
+                {item.label}
               </option>
             ))}
           </TextField>
@@ -396,6 +408,7 @@ export function DecisionStudio() {
 
           <TextField
             id="decision-question"
+            slotProps={{ htmlInput: { maxLength: 1000 } }}
             label="質問"
             placeholder="素材について質問を入力"
             size="small"

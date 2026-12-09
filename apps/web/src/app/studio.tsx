@@ -171,7 +171,7 @@ const features = [
   {
     href: "/decision",
     title: "Decision",
-    model: "LiquidAI d1-Omni-2B / GPT-6 Luna",
+    model: "Smaug-Decisions / GPT-6 Luna",
     description: "テキスト・音声・画像から、分類や値の抽出を試す。",
     Icon: RuleRoundedIcon,
   },

@@ -14,8 +14,8 @@ use crate::{
     domain::{
         asr::AsrProfile,
         model::{
-            D1, EMBEDDING_GEMMA, HARU, IRODORI, MEANVC2, MING_IMAGE, NEMOTRON,
-            NEMOTRON_DIARIZATION, PADDLE_OCR, QWEN, SPEECH_ENHANCEMENT, SPEECH_SEPARATION,
+            EMBEDDING_GEMMA, HARU, IRODORI, MEANVC2, MING_IMAGE, NEMOTRON, NEMOTRON_DIARIZATION,
+            PADDLE_OCR, QWEN, SMAUG_DECISIONS, SPEECH_ENHANCEMENT, SPEECH_SEPARATION,
             SPEECH_TRANSLATION, Service, TEXT_TRANSLATION,
         },
     },
@@ -242,7 +242,7 @@ impl Compose {
                 .env("STUDIO_DECISION_MODEL_DIR", &self.model_dir)
                 .env(
                     "STUDIO_DECISION_MODEL_BUNDLE",
-                    D1.bundle.expect("Decision model bundle"),
+                    SMAUG_DECISIONS.bundle.expect("Decision model bundle"),
                 )
                 .env("STUDIO_DECISION_TOKEN", &self.token),
             Service::FullDuplex => command

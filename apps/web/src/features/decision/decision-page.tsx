@@ -13,7 +13,7 @@ export function DecisionPage() {
         <Link
           href={
             local
-              ? "https://huggingface.co/LiquidAI/d1-Omni-2B"
+              ? "https://huggingface.co/abacusai/Smaug-Decisions"
               : "https://developers.openai.com/ja-JP/api/docs/guides/decisions"
           }
           variant="body2"
@@ -22,7 +22,9 @@ export function DecisionPage() {
           underline="hover"
           sx={{ alignSelf: "start" }}
         >
-          {local ? "LiquidAI d1-Omni-2B" : "OpenAI Decisions API · GPT-6 Luna"}
+          {local
+            ? "Abacus.AI Smaug-Decisions"
+            : "OpenAI Decisions API · GPT-6 Luna"}
         </Link>
       </Stack>
       <Tabs

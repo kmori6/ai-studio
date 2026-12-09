@@ -54,7 +54,7 @@ services:
       dockerfile: docker/Dockerfile
     environment:
       TRITON_CACHE_DIR: /run/decision-kernels
-      DECISION_MODEL_PATH: "/models/${STUDIO_DECISION_MODEL_BUNDLE:-d1-omni-2b}"
+      DECISION_MODEL_PATH: "/models/${STUDIO_DECISION_MODEL_BUNDLE:-smaug-decisions}"
       STUDIO_DECISION_TOKEN: "${STUDIO_DECISION_TOKEN:-}"
     ports:
       - "127.0.0.1:8792:8080"

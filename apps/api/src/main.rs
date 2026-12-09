@@ -6,9 +6,9 @@ mod presentation;
 use anyhow::Result;
 use application::{ManagedService, Studio};
 use domain::model::{
-    D1, EMBEDDING_GEMMA, HARU, IRODORI, MEANVC2, MING_IMAGE, Model, NEMOTRON, NEMOTRON_DIARIZATION,
-    PADDLE_OCR, QWEN, SPEECH_ENHANCEMENT, SPEECH_SEPARATION, SPEECH_TRANSLATION, Service,
-    TEXT_TRANSLATION,
+    EMBEDDING_GEMMA, HARU, IRODORI, MEANVC2, MING_IMAGE, Model, NEMOTRON, NEMOTRON_DIARIZATION,
+    PADDLE_OCR, QWEN, SMAUG_DECISIONS, SPEECH_ENHANCEMENT, SPEECH_SEPARATION, SPEECH_TRANSLATION,
+    Service, TEXT_TRANSLATION,
 };
 use infrastructure::{
     compose::{
@@ -90,7 +90,7 @@ async fn main() -> Result<()> {
         ),
         managed(
             Service::Decision,
-            &D1,
+            &SMAUG_DECISIONS,
             "STUDIO_DECISION_MODEL_DIR",
             "apps/decision/models",
         ),

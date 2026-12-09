@@ -10,88 +10,12 @@ import {
   Typography,
 } from "@mui/material";
 import type { Ref } from "react";
-import { DetectionPreview } from "./DetectionPreview";
-import { type DecisionResponse, isRecord } from "./decision-api";
+import type { DecisionResponse } from "./decision-api";
 
 export type CompletedDecision = {
   data: DecisionResponse;
   seconds: number;
-  image: File | null;
 };
-
-function displayAnswer(answer: Record<string, unknown>) {
-  if (typeof answer.score === "number") {
-    const label = isRecord(answer.legend)
-      ? answer.legend[String(answer.score)]
-      : undefined;
-    return typeof label === "string"
-      ? `${label}（段階 ${answer.score}）`
-      : `段階 ${answer.score}`;
-  }
-  if (Array.isArray(answer.choices)) {
-    const choices = answer.choices.filter((value) => typeof value === "string");
-    return choices.length ? choices.join("・") : "該当する選択肢はありません";
-  }
-  if (answer.type === "boxes" && typeof answer.count === "number") {
-    return `${answer.count} 件${answer.at_least ? "以上" : ""}`;
-  }
-  if (answer.type === "box" && answer.box) return "位置を検出しました";
-  if (answer.type === "number" && typeof answer.number === "number") {
-    return typeof answer.unit === "string"
-      ? `${answer.number} ${answer.unit}`
-      : String(answer.number);
-  }
-  const value =
-    answer.type === "date" ? answer.date : (answer.choice ?? answer.text);
-  return typeof value === "string" && value
-    ? value
-    : "該当する値が見つかりませんでした";
-}
-
-function ResultDetails({ answer }: { answer: Record<string, unknown> }) {
-  const interval = answer.interval;
-  if (
-    Array.isArray(interval) &&
-    interval.length === 2 &&
-    interval.every((value) => typeof value === "number")
-  ) {
-    return (
-      <Typography variant="body2" color="text.secondary">
-        推定範囲（P10〜P90）: {interval[0]} 〜 {interval[1]}
-      </Typography>
-    );
-  }
-  if (!isRecord(answer.probabilities)) return null;
-  const legend = isRecord(answer.legend) ? answer.legend : {};
-  return (
-    <Box
-      component="dl"
-      sx={{
-        display: "grid",
-        gridTemplateColumns: "minmax(0, 1fr) auto",
-        gap: 1,
-        m: 0,
-        color: "text.secondary",
-        typography: "body2",
-      }}
-    >
-      {Object.entries(answer.probabilities).map(([key, probability]) => {
-        if (typeof probability !== "number") return null;
-        const label = legend[key];
-        return (
-          <Box key={key} sx={{ display: "contents" }}>
-            <Box component="dt" sx={{ overflowWrap: "anywhere" }}>
-              {typeof label === "string" ? label : key}
-            </Box>
-            <Box component="dd" sx={{ m: 0, textAlign: "right" }}>
-              {(probability * 100).toFixed(1)}%
-            </Box>
-          </Box>
-        );
-      })}
-    </Box>
-  );
-}
 
 export function DecisionResult({
   pending,
@@ -103,7 +27,6 @@ export function DecisionResult({
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   const answer = result?.data.answers.decision;
-  const probability = typeof answer?.noul === "number" ? answer.noul : null;
 
   return (
     <Paper
@@ -163,49 +86,36 @@ export function DecisionResult({
           </Stack>
         ) : answer && result ? (
           <Stack spacing={1.75}>
-            {probability !== null ? (
-              <Stack spacing={1.5}>
-                <Typography
-                  component="div"
-                  sx={{ fontSize: "2rem", fontWeight: 720 }}
-                >
-                  {probability >= 0.5 ? "Yes" : "No"}
-                </Typography>
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  sx={{ justifyContent: "space-between" }}
-                >
-                  <Typography color="text.secondary" variant="body2">
-                    Yes の確率
-                  </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 700 }}>
+            <Typography
+              sx={{
+                fontSize: "1.25rem",
+                fontWeight: 650,
+                overflowWrap: "anywhere",
+              }}
+            >
+              {answer.selected.join("・") || "該当する選択肢はありません"}
+            </Typography>
+            <Box
+              component="dl"
+              sx={{
+                display: "grid",
+                gridTemplateColumns: "minmax(0, 1fr) auto",
+                gap: 1,
+                m: 0,
+                typography: "body2",
+              }}
+            >
+              {answer.probabilities.map(({ option, probability }) => (
+                <Box key={option} sx={{ display: "contents" }}>
+                  <Box component="dt" sx={{ overflowWrap: "anywhere" }}>
+                    {option}
+                  </Box>
+                  <Box component="dd" sx={{ m: 0, textAlign: "right" }}>
                     {(probability * 100).toFixed(1)}%
-                  </Typography>
-                </Stack>
-                <LinearProgress
-                  aria-label="Yes の確率"
-                  variant="determinate"
-                  value={probability * 100}
-                  sx={{ height: 6, borderRadius: 3 }}
-                />
-              </Stack>
-            ) : (
-              <Typography
-                component="div"
-                sx={{
-                  fontSize: "1.25rem",
-                  fontWeight: 650,
-                  overflowWrap: "anywhere",
-                }}
-              >
-                {displayAnswer(answer)}
-              </Typography>
-            )}
-            <ResultDetails answer={answer} />
-            {result.image && (
-              <DetectionPreview file={result.image} answer={answer} />
-            )}
+                  </Box>
+                </Box>
+              ))}
+            </Box>
             <Accordion
               variant="outlined"
               disableGutters
