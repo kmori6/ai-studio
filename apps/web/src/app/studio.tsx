@@ -14,6 +14,7 @@ import RuleRoundedIcon from "@mui/icons-material/RuleRounded";
 import SwapHorizRoundedIcon from "@mui/icons-material/SwapHorizRounded";
 import TranslateRoundedIcon from "@mui/icons-material/TranslateRounded";
 import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
+import VideocamOutlinedIcon from "@mui/icons-material/VideocamOutlined";
 import VolumeUpRoundedIcon from "@mui/icons-material/VolumeUpRounded";
 import {
   Box,
@@ -237,6 +238,13 @@ const features = [
     model: "Ming-Image-0.2-Design / GPT-Image-2.6",
     description: "文章から画像を生成する。",
     Icon: ImageOutlinedIcon,
+  },
+  {
+    href: "/video-generation",
+    title: "動画生成",
+    model: "Wan2.2-TI2V-5B / Gemini Omni 1.2 Flash",
+    description: "文章や参照画像から動画を生成する。",
+    Icon: VideocamOutlinedIcon,
   },
   {
     href: "/vad",

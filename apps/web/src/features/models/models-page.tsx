@@ -27,6 +27,7 @@ type ModelState = {
     | "llm"
     | "ocr"
     | "image-generation"
+    | "video-generation"
     | "diarization"
     | "embedding"
     | "speech-enhancement"

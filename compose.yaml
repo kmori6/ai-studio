@@ -608,3 +608,54 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+
+  video-generation:
+    profiles: [video-generation]
+    platform: linux/amd64
+    build:
+      context: ./apps/video
+      dockerfile: docker/Dockerfile
+      target: local
+    environment:
+      STUDIO_VIDEO_MODEL_PATH: "/models/${STUDIO_VIDEO_MODEL_BUNDLE:-wan2.2-ti2v-5b}"
+      STUDIO_VIDEO_TOKEN: "${STUDIO_VIDEO_TOKEN:-}"
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    ports:
+      - "127.0.0.1:8815:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_VIDEO_MODEL_DIR:-./apps/video/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  video-generation-cloud:
+    profiles: [video-generation-cloud]
+    platform: linux/amd64
+    build:
+      context: ./apps/video
+      dockerfile: docker/Dockerfile
+      target: cloud
+    env_file:
+      - path: ./apps/video/.env
+        required: false
+    environment:
+      STUDIO_VIDEO_TOKEN: "${STUDIO_VIDEO_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8814:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

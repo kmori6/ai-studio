@@ -45,6 +45,11 @@ const ImageGenerationPage = lazy(async () => ({
     .ImageGenerationPage,
 }));
 
+const VideoGenerationPage = lazy(async () => ({
+  default: (await import("../features/video-generation/video-generation-page"))
+    .VideoGenerationPage,
+}));
+
 const DiarizationPage = lazy(async () => ({
   default: (await import("../features/diarization/diarization-page"))
     .DiarizationPage,
@@ -179,6 +184,18 @@ createRoot(root).render(
                   }
                 >
                   <ImageGenerationPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="video-generation"
+              element={
+                <Suspense
+                  fallback={
+                    <LinearProgress aria-label="動画生成画面を読み込み中" />
+                  }
+                >
+                  <VideoGenerationPage />
                 </Suspense>
               }
             />

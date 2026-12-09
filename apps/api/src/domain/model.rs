@@ -1,3 +1,7 @@
+mod wan;
+
+pub use wan::WAN_VIDEO;
+
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum Service {
     Asr,
@@ -10,6 +14,7 @@ pub enum Service {
     Llm,
     Ocr,
     ImageGeneration,
+    VideoGeneration,
     Diarization,
     Embedding,
     SpeechEnhancement,
@@ -17,7 +22,7 @@ pub enum Service {
 }
 
 impl Service {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::Asr,
         Self::Tts,
         Self::VoiceConversion,
@@ -28,6 +33,7 @@ impl Service {
         Self::Llm,
         Self::Ocr,
         Self::ImageGeneration,
+        Self::VideoGeneration,
         Self::Diarization,
         Self::Embedding,
         Self::SpeechEnhancement,
@@ -46,6 +52,7 @@ impl Service {
             Self::Llm => "llm",
             Self::Ocr => "ocr",
             Self::ImageGeneration => "image-generation",
+            Self::VideoGeneration => "video-generation",
             Self::Diarization => "diarization",
             Self::Embedding => "embedding",
             Self::SpeechEnhancement => "speech-enhancement",

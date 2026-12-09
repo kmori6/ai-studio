@@ -1,0 +1,42 @@
+[project]
+name = "ai-studio-video-generation"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["fastapi", "httpx", "python-multipart", "uvicorn[standard]"]
+
+[project.optional-dependencies]
+local = [
+    "accelerate",
+    "av==19.0.2",
+    "diffusers==0.43.0",
+    "ftfy",
+    "pillow",
+    "safetensors",
+    "sentencepiece",
+    "torch==2.15.0+cu132",
+    "transformers==5.25.0",
+]
+
+[dependency-groups]
+dev = ["mypy", "ruff"]
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch" }
+
+[[tool.uv.index]]
+name = "pytorch"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+explicit_package_bases = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["diffusers", "diffusers.*", "PIL", "PIL.*", "torch", "torch.*"]
+ignore_missing_imports = true

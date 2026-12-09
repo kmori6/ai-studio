@@ -16,7 +16,7 @@ use crate::{
         model::{
             EMBEDDING_GEMMA, HARU, IRODORI, MEANVC2, MING_IMAGE, NEMOTRON, NEMOTRON_DIARIZATION,
             PADDLE_OCR, QWEN, SMAUG_DECISIONS, SPEECH_ENHANCEMENT, SPEECH_SEPARATION,
-            SPEECH_TRANSLATION, Service, TEXT_TRANSLATION,
+            SPEECH_TRANSLATION, Service, TEXT_TRANSLATION, WAN_VIDEO,
         },
     },
 };
@@ -36,6 +36,8 @@ pub const VAP_WS: &str = "ws://127.0.0.1:8798";
 pub const OCR_HTTP: &str = "http://127.0.0.1:8806";
 pub const IMAGE_HTTP: &str = "http://127.0.0.1:8812";
 pub const IMAGE_CLOUD_HTTP: &str = "http://127.0.0.1:8813";
+pub const VIDEO_CLOUD_HTTP: &str = "http://127.0.0.1:8814";
+pub const VIDEO_HTTP: &str = "http://127.0.0.1:8815";
 pub const DIARIZATION_HTTP: &str = "http://127.0.0.1:8807";
 pub const DIARIZATION_WS: &str = "ws://127.0.0.1:8807";
 pub const EMBEDDING_HTTP: &str = "http://127.0.0.1:8808";
@@ -133,6 +135,7 @@ impl Compose {
             Service::Asr => ASR_HTTP,
             Service::Ocr => OCR_HTTP,
             Service::ImageGeneration => IMAGE_HTTP,
+            Service::VideoGeneration => VIDEO_HTTP,
             Service::Diarization => DIARIZATION_HTTP,
             Service::Embedding => EMBEDDING_HTTP,
             Service::SpeechEnhancement => SPEECH_ENHANCEMENT_HTTP,
@@ -206,6 +209,13 @@ impl Compose {
                     MING_IMAGE.bundle.expect("Ming model bundle"),
                 )
                 .env("STUDIO_IMAGE_TOKEN", &self.token),
+            Service::VideoGeneration => command
+                .env("STUDIO_VIDEO_MODEL_DIR", &self.model_dir)
+                .env(
+                    "STUDIO_VIDEO_MODEL_BUNDLE",
+                    WAN_VIDEO.bundle.expect("Wan video model bundle"),
+                )
+                .env("STUDIO_VIDEO_TOKEN", &self.token),
             Service::Diarization => command
                 .env("STUDIO_DIARIZATION_MODEL_DIR", &self.model_dir)
                 .env(
@@ -291,6 +301,7 @@ impl InferenceService for Compose {
             | Service::Diarization
             | Service::ImageGeneration
             | Service::Embedding => ("/health", 120),
+            Service::VideoGeneration => ("/health", 300),
             Service::SpeechEnhancement | Service::SpeechSeparation => ("/health", 45),
             Service::FullDuplex
             | Service::Translation

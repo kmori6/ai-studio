@@ -15,6 +15,7 @@ mod translation;
 mod tts;
 mod vad;
 mod vap;
+mod video_generation;
 mod voice_conversion;
 
 use std::{sync::Arc, time::Duration};
@@ -52,6 +53,7 @@ pub struct State {
     pub full_duplex_cloud: Arc<OnDemandCompose>,
     pub llm_cloud: Arc<OnDemandCompose>,
     pub image_cloud: Arc<OnDemandCompose>,
+    pub video_cloud: Arc<OnDemandCompose>,
     pub vad: Arc<OnDemandCompose>,
     pub vap: Arc<OnDemandCompose>,
     pub internal_token: String,
@@ -76,6 +78,7 @@ pub fn router(state: State, tailscale_origin: Option<String>) -> Router {
         .merge(translation::router())
         .merge(vad::router())
         .merge(vap::router())
+        .merge(video_generation::router())
         .route("/api/decide", post(decide))
         .route(
             "/api/{service}/runtime",
@@ -210,10 +213,31 @@ async fn forward_multipart(
     limit: usize,
     input_error: &'static str,
 ) -> Result<Response, ApiError> {
+    forward_multipart_with_timeout(
+        state,
+        request,
+        service,
+        url,
+        limit,
+        input_error,
+        Duration::from_secs(120),
+    )
+    .await
+}
+
+async fn forward_multipart_with_timeout(
+    state: State,
+    request: Request,
+    service: Service,
+    url: String,
+    limit: usize,
+    input_error: &'static str,
+    timeout: Duration,
+) -> Result<Response, ApiError> {
     let (content_type, body) = multipart_body(request, limit, input_error).await?;
     tokio::spawn(async move {
         let _lease = state.studio.session(service, None).await?;
-        send_multipart(&state, &url, content_type, body).await
+        send_multipart_with_timeout(&state, &url, content_type, body, timeout).await
     })
     .await
     .map_err(|_| NETWORK_FAILURE)?
@@ -246,12 +270,22 @@ async fn send_multipart(
     content_type: HeaderValue,
     body: Bytes,
 ) -> Result<Response, ApiError> {
+    send_multipart_with_timeout(state, url, content_type, body, Duration::from_secs(120)).await
+}
+
+async fn send_multipart_with_timeout(
+    state: &State,
+    url: &str,
+    content_type: HeaderValue,
+    body: Bytes,
+    timeout: Duration,
+) -> Result<Response, ApiError> {
     let response = state
         .http
         .post(url)
         .bearer_auth(&state.internal_token)
         .header(CONTENT_TYPE, content_type)
-        .timeout(Duration::from_secs(120))
+        .timeout(timeout)
         .body(body)
         .send()
         .await
@@ -262,6 +296,7 @@ async fn send_multipart(
         CACHE_CONTROL,
         HeaderName::from_static("x-irodori-seed"),
         HeaderName::from_static("x-image-seed"),
+        HeaderName::from_static("x-video-seed"),
     ]
     .into_iter()
     .filter_map(|name| {

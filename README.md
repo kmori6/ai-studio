@@ -4,7 +4,7 @@
 
 ## 起動
 
-1. 試したい機能をセットアップします。 [音声認識](apps/asr/README.md) · [音声合成](apps/tts/README.md) · [音声変換](apps/vc/README.md) · [翻訳](apps/translation/README.md) · [音声強調](apps/se/README.md) · [音声分離](apps/ss/README.md) · [OCR](apps/ocr/README.md) · [画像生成](apps/image/README.md) · [VAD](apps/vad/README.md) · [VAP](apps/vap/README.md) · [話者ダイアライゼーション](apps/diarization/README.md) · [埋め込み](apps/embedding/README.md) · [Decision](apps/decision/README.md) · [フルデュプレックス](apps/full-duplex/README.md) · [LLM](apps/llm/README.md)
+1. 試したい機能をセットアップします。 [音声認識](apps/asr/README.md) · [音声合成](apps/tts/README.md) · [音声変換](apps/vc/README.md) · [翻訳](apps/translation/README.md) · [音声強調](apps/se/README.md) · [音声分離](apps/ss/README.md) · [OCR](apps/ocr/README.md) · [画像生成](apps/image/README.md) · [動画生成](apps/video/README.md) · [VAD](apps/vad/README.md) · [VAP](apps/vap/README.md) · [話者ダイアライゼーション](apps/diarization/README.md) · [埋め込み](apps/embedding/README.md) · [Decision](apps/decision/README.md) · [フルデュプレックス](apps/full-duplex/README.md) · [LLM](apps/llm/README.md)
 2. `apps/api` から管理 API を起動します。
 
    ```sh
