@@ -1,5 +1,7 @@
 import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import GraphicEqRounded from "@mui/icons-material/GraphicEqRounded";
+import MicRounded from "@mui/icons-material/MicRounded";
+import StopRounded from "@mui/icons-material/StopRounded";
 import TuneRounded from "@mui/icons-material/TuneRounded";
 import {
   Accordion,
@@ -24,6 +26,7 @@ import {
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { useObjectUrl } from "../../hooks/use-object-url";
+import { recordFile } from "../../lib/audio-input";
 import { synthesizeAudio } from "./api";
 
 const modelUrl = "https://huggingface.co/Aratako/Irodori-TTS-v5-Small";
@@ -33,6 +36,7 @@ const exampleVoice = "柔らかい響きの、少し低めの大人の声。";
 const exampleStyle = "ゆっくりと、親しみのある落ち着いた話し方。";
 const audioAccept = "audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm,.opus,.aac";
 const maxAudioBytes = 32 * 1024 * 1024;
+const maxReferenceSeconds = 120;
 
 const fields = [
   {
@@ -128,15 +132,21 @@ export function LocalTts({ onBusy }: { onBusy: (busy: boolean) => void }) {
   const [references, setReferences] = useState<{ id: string; file: File }[]>(
     [],
   );
+  const [previewReference, setPreviewReference] = useState<string | null>(null);
+  const [recording, setRecording] = useState<"preparing" | "recording" | null>(
+    null,
+  );
   const [settings, setSettings] = useState(defaults);
   const [draft, setDraft] = useState(defaults);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [result, setResult] = useState<Awaited<
     ReturnType<typeof synthesizeAudio>
   > | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
   const latest = useRef<AbortController | null>(null);
+  const capture = useRef<AbortController | null>(null);
+  const stopCapture = useRef<(() => void) | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const continuationPicker = useRef<HTMLInputElement>(null);
   const referenceBytes = references.reduce(
@@ -145,18 +155,27 @@ export function LocalTts({ onBusy }: { onBusy: (busy: boolean) => void }) {
   );
   const readyForContinuation =
     Boolean(continuation) === Boolean(originalText.trim());
+  const busy = generating || recording !== null;
+  const canAddReference =
+    !busy && references.length < 4 && !voiceCaption.trim();
+  const referenceUrl = useObjectUrl(
+    references.find(({ id }) => id === previewReference)?.file ?? null,
+  );
   const url = useObjectUrl(result?.file ?? null);
 
-  useEffect(() => () => latest.current?.abort(), []);
+  useEffect(
+    () => () => {
+      latest.current?.abort();
+      capture.current?.abort();
+    },
+    [],
+  );
   useEffect(() => onBusy(busy), [busy, onBusy]);
 
-  function addReferences(files: File[]) {
-    const next = [
-      ...references,
-      ...files.map((file) => ({ id: crypto.randomUUID(), file })),
-    ];
+  function addReferences(files: File[], showPreview = false) {
+    if (!files.length) return;
     if (
-      next.length > 4 ||
+      references.length + files.length > 4 ||
       referenceBytes +
         files.reduce((bytes, file) => bytes + file.size, 0) +
         (continuation?.size ?? 0) >
@@ -168,7 +187,54 @@ export function LocalTts({ onBusy }: { onBusy: (busy: boolean) => void }) {
       return;
     }
     setError("");
-    setReferences(next);
+    const added = files.map((file) => ({ id: crypto.randomUUID(), file }));
+    setReferences([...references, ...added]);
+    if (showPreview) setPreviewReference(added[0].id);
+  }
+
+  async function recordReference() {
+    if (!canAddReference || capture.current) return;
+    const request = new AbortController();
+    capture.current = request;
+    setRecording("preparing");
+    setError("");
+    let timer: number | undefined;
+    try {
+      const file = await recordFile(request.signal, (stop) => {
+        stopCapture.current = stop;
+        setRecording("recording");
+        timer = window.setTimeout(stop, maxReferenceSeconds * 1000 - 250);
+      });
+      if (request.signal.aborted) return;
+      if (!file.size)
+        throw new Error("録音できませんでした。もう一度お試しください。");
+      addReferences([file], true);
+    } catch (cause) {
+      if (!request.signal.aborted) {
+        setError(
+          cause instanceof Error ? cause.message : "録音に失敗しました。",
+        );
+      }
+    } finally {
+      window.clearTimeout(timer);
+      if (capture.current === request) {
+        stopCapture.current = null;
+        capture.current = null;
+        setRecording(null);
+      }
+    }
+  }
+
+  function toggleRecording() {
+    if (recording === "recording") {
+      stopCapture.current?.();
+    } else if (recording === "preparing") {
+      capture.current?.abort();
+      capture.current = null;
+      setRecording(null);
+    } else {
+      void recordReference();
+    }
   }
 
   function selectContinuation(file: File) {
@@ -197,7 +263,7 @@ export function LocalTts({ onBusy }: { onBusy: (busy: boolean) => void }) {
       if (value !== "") body.set(key, value);
     }
     for (const { file } of references) body.append("references", file);
-    setBusy(true);
+    setGenerating(true);
     setError("");
     try {
       const generated = await synthesizeAudio(body, controller.signal);
@@ -209,7 +275,7 @@ export function LocalTts({ onBusy }: { onBusy: (busy: boolean) => void }) {
         );
       }
     } finally {
-      if (!controller.signal.aborted) setBusy(false);
+      if (!controller.signal.aborted) setGenerating(false);
     }
   }
 
@@ -322,24 +388,49 @@ export function LocalTts({ onBusy }: { onBusy: (busy: boolean) => void }) {
                 }}
               >
                 <Typography variant="h2">参照音声（任意）</Typography>
-                <Button
-                  variant="outlined"
-                  size="small"
-                  disabled={
-                    busy ||
-                    references.length >= 4 ||
-                    Boolean(voiceCaption.trim())
-                  }
-                  onClick={() => picker.current?.click()}
+                <Stack
+                  direction="row"
+                  useFlexGap
+                  sx={{ flexWrap: "wrap", gap: 0.75 }}
                 >
-                  音声ファイルを追加
-                </Button>
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    size="small"
+                    disabled={!canAddReference}
+                    onClick={() => picker.current?.click()}
+                  >
+                    音声ファイルを追加
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    size="small"
+                    color={recording === "recording" ? "error" : "primary"}
+                    disabled={!recording && !canAddReference}
+                    onClick={toggleRecording}
+                    startIcon={
+                      recording === "recording" ? (
+                        <StopRounded />
+                      ) : (
+                        <MicRounded />
+                      )
+                    }
+                  >
+                    {recording === "recording"
+                      ? "録音を停止"
+                      : recording === "preparing"
+                        ? "マイクの準備を中止"
+                        : "参照音声を録音"}
+                  </Button>
+                </Stack>
               </Stack>
               <input
                 ref={picker}
                 type="file"
                 multiple
                 hidden
+                disabled={!canAddReference}
                 aria-label="参照音声ファイル"
                 accept={audioAccept}
                 onChange={(event) => {
@@ -348,8 +439,20 @@ export function LocalTts({ onBusy }: { onBusy: (busy: boolean) => void }) {
                 }}
               />
               <Typography variant="caption" color="text.secondary">
-                本人が使用に同意した音声を合計120秒まで追加できます。
+                本人が使用に同意した音声を合計{maxReferenceSeconds}
+                秒まで追加できます。
               </Typography>
+              {recording && (
+                <Typography
+                  role="status"
+                  variant="body2"
+                  color="text.secondary"
+                >
+                  {recording === "recording"
+                    ? "参照音声を録音中…"
+                    : "マイクを準備中…"}
+                </Typography>
+              )}
               {references.length > 0 && (
                 <Stack
                   direction="row"
@@ -361,6 +464,9 @@ export function LocalTts({ onBusy }: { onBusy: (busy: boolean) => void }) {
                       key={id}
                       size="small"
                       label={file.name}
+                      color={id === previewReference ? "primary" : "default"}
+                      disabled={!!recording}
+                      onClick={() => setPreviewReference(id)}
                       sx={{ maxWidth: "100%" }}
                       onDelete={
                         busy
@@ -375,6 +481,16 @@ export function LocalTts({ onBusy }: { onBusy: (busy: boolean) => void }) {
                     />
                   ))}
                 </Stack>
+              )}
+              {referenceUrl && (
+                // biome-ignore lint/a11y/useMediaCaption: The source recording is provided by the user.
+                <audio
+                  key={referenceUrl}
+                  src={referenceUrl}
+                  controls
+                  aria-label="参照音声を試聴"
+                  style={{ width: "100%" }}
+                />
               )}
             </Stack>
             <Accordion
@@ -416,6 +532,7 @@ export function LocalTts({ onBusy }: { onBusy: (busy: boolean) => void }) {
                       type="file"
                       aria-label="続きの元音声"
                       hidden
+                      disabled={busy}
                       accept={audioAccept}
                       onChange={(event) => {
                         const file = event.currentTarget.files?.[0];
@@ -495,7 +612,7 @@ export function LocalTts({ onBusy }: { onBusy: (busy: boolean) => void }) {
             <Typography id="tts-result" variant="h2">
               合成結果
             </Typography>
-            {busy && (
+            {generating && (
               <>
                 <Typography
                   role="status"
@@ -533,7 +650,7 @@ export function LocalTts({ onBusy }: { onBusy: (busy: boolean) => void }) {
                 )}
               </>
             ) : (
-              !busy && (
+              !generating && (
                 <Typography variant="body2" color="text.secondary">
                   合成した音声をここで再生・保存できます。
                 </Typography>
