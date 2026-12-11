@@ -265,6 +265,23 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
 
+  tts-cloud:
+    profiles: [tts-cloud]
+    build:
+      context: ./apps/tts
+      dockerfile: docker/cloud.Dockerfile
+    env_file:
+      - path: ./apps/tts/.env
+        required: false
+    environment:
+      STUDIO_TTS_TOKEN: "${STUDIO_TTS_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8818:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
   asr-cloud:
     profiles: [asr-cloud]
     build:

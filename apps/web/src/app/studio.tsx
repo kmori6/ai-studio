@@ -187,7 +187,7 @@ const features = [
   {
     href: "/tts",
     title: "音声合成",
-    model: "Irodori-TTS-v5-Small",
+    model: "Irodori-TTS-v5-Small / Gemini TTS",
     description: "文章を読み上げ、声質や話し方を調整する。",
     Icon: VolumeUpRoundedIcon,
   },

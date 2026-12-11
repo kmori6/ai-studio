@@ -1,5 +1,5 @@
 import { checkResponse } from "../../lib/api";
-import { sse } from "./chat-api";
+import { sse } from "../../lib/sse";
 import {
   attachmentInput,
   type JsonObject,

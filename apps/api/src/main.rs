@@ -170,6 +170,13 @@ async fn main() -> Result<()> {
             token_env: "STUDIO_ASR_TOKEN",
             startup: tokio::sync::Mutex::new(()),
         }),
+        tts_cloud: Arc::new(OnDemandCompose {
+            root: root.clone(),
+            service: "tts-cloud",
+            origin: "http://127.0.0.1:8818",
+            token_env: "STUDIO_TTS_TOKEN",
+            startup: tokio::sync::Mutex::new(()),
+        }),
         translation_cloud: Arc::new(OnDemandCompose {
             root: root.clone(),
             service: "translation-cloud",

@@ -49,6 +49,7 @@ pub struct State {
     pub asr_ws: &'static str,
     pub decision_http: &'static str,
     pub asr_cloud: Arc<OnDemandCompose>,
+    pub tts_cloud: Arc<OnDemandCompose>,
     pub translation_cloud: Arc<OnDemandCompose>,
     pub decision_cloud: Arc<OnDemandCompose>,
     pub full_duplex_cloud: Arc<OnDemandCompose>,
