@@ -4,7 +4,7 @@ from typing import Any
 def graph(
     prompt: str, width: int, height: int, seed: int, steps: int
 ) -> dict[str, Any]:
-    # This graph uses ComfyUI's core text-to-image nodes and the Ming sampling settings.
+    # The Ming sampling settings come from Comfy Org's workflow (see apps/image/NOTICE).
     return {
         "diffusion": {
             "class_type": "UNETLoader",

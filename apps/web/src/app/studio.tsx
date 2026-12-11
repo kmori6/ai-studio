@@ -7,6 +7,7 @@ import HeadsetMicRoundedIcon from "@mui/icons-material/HeadsetMicRounded";
 import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import MemoryRoundedIcon from "@mui/icons-material/MemoryRounded";
+import MusicNoteOutlinedIcon from "@mui/icons-material/MusicNoteOutlined";
 import NorthEastRoundedIcon from "@mui/icons-material/NorthEastRounded";
 import PeopleOutlineRoundedIcon from "@mui/icons-material/PeopleOutlineRounded";
 import RecordVoiceOverRoundedIcon from "@mui/icons-material/RecordVoiceOverRounded";
@@ -166,7 +167,7 @@ const features = [
     href: "/llm",
     title: "LLM",
     model: "Qwen4-35B-A3B / GPT-6 Luna",
-    description: "ローカルと OpenAI のモデルとテキストで会話する。",
+    description: "ローカルとクラウドで会話し、Responses API を試す。",
     Icon: ChatBubbleOutlineRoundedIcon,
   },
   {
@@ -245,6 +246,13 @@ const features = [
     model: "Wan2.2-TI2V-5B / Gemini Omni 1.2 Flash",
     description: "文章や参照画像から動画を生成する。",
     Icon: VideocamOutlinedIcon,
+  },
+  {
+    href: "/music-generation",
+    title: "音楽生成",
+    model: "ACE-Step 1.5 XL Turbo / Google Lyria 3.5",
+    description: "曲の説明や歌詞から音楽を生成する。",
+    Icon: MusicNoteOutlinedIcon,
   },
   {
     href: "/vad",

@@ -14,9 +14,10 @@ use crate::{
     domain::{
         asr::AsrProfile,
         model::{
-            EMBEDDING_GEMMA, HARU, IRODORI, MEANVC2, MING_IMAGE, NEMOTRON, NEMOTRON_DIARIZATION,
-            PADDLE_OCR, QWEN, SMAUG_DECISIONS, SPEECH_ENHANCEMENT, SPEECH_SEPARATION,
-            SPEECH_TRANSLATION, Service, TEXT_TRANSLATION, WAN_VIDEO,
+            ACE_STEP, EMBEDDING_GEMMA, HARU, IRODORI, MEANVC2, MING_IMAGE, NEMOTRON,
+            NEMOTRON_DIARIZATION, PADDLE_OCR, QWEN, QWEN_MMPROJ, SMAUG_DECISIONS,
+            SPEECH_ENHANCEMENT, SPEECH_SEPARATION, SPEECH_TRANSLATION, Service, TEXT_TRANSLATION,
+            WAN_VIDEO,
         },
     },
 };
@@ -38,6 +39,8 @@ pub const IMAGE_HTTP: &str = "http://127.0.0.1:8812";
 pub const IMAGE_CLOUD_HTTP: &str = "http://127.0.0.1:8813";
 pub const VIDEO_CLOUD_HTTP: &str = "http://127.0.0.1:8814";
 pub const VIDEO_HTTP: &str = "http://127.0.0.1:8815";
+pub const MUSIC_HTTP: &str = "http://127.0.0.1:8816";
+pub const MUSIC_CLOUD_HTTP: &str = "http://127.0.0.1:8817";
 pub const DIARIZATION_HTTP: &str = "http://127.0.0.1:8807";
 pub const DIARIZATION_WS: &str = "ws://127.0.0.1:8807";
 pub const EMBEDDING_HTTP: &str = "http://127.0.0.1:8808";
@@ -136,6 +139,7 @@ impl Compose {
             Service::Ocr => OCR_HTTP,
             Service::ImageGeneration => IMAGE_HTTP,
             Service::VideoGeneration => VIDEO_HTTP,
+            Service::MusicGeneration => MUSIC_HTTP,
             Service::Diarization => DIARIZATION_HTTP,
             Service::Embedding => EMBEDDING_HTTP,
             Service::SpeechEnhancement => SPEECH_ENHANCEMENT_HTTP,
@@ -216,6 +220,13 @@ impl Compose {
                     WAN_VIDEO.bundle.expect("Wan video model bundle"),
                 )
                 .env("STUDIO_VIDEO_TOKEN", &self.token),
+            Service::MusicGeneration => command
+                .env("STUDIO_MUSIC_MODEL_DIR", &self.model_dir)
+                .env(
+                    "STUDIO_MUSIC_MODEL_BUNDLE",
+                    ACE_STEP.bundle.expect("ACE-Step model bundle"),
+                )
+                .env("STUDIO_MUSIC_TOKEN", &self.token),
             Service::Diarization => command
                 .env("STUDIO_DIARIZATION_MODEL_DIR", &self.model_dir)
                 .env(
@@ -269,6 +280,7 @@ impl Compose {
                     QWEN.bundle.expect("Qwen model bundle"),
                 )
                 .env("STUDIO_LLM_MODEL_FILE", QWEN.artifacts[0].filename)
+                .env("STUDIO_LLM_MMPROJ_FILE", QWEN_MMPROJ)
                 .env("STUDIO_LLM_TOKEN", &self.token),
         };
         let output = time::timeout(timeout, command.output())
@@ -301,7 +313,7 @@ impl InferenceService for Compose {
             | Service::Diarization
             | Service::ImageGeneration
             | Service::Embedding => ("/health", 120),
-            Service::VideoGeneration => ("/health", 300),
+            Service::VideoGeneration | Service::MusicGeneration => ("/health", 300),
             Service::SpeechEnhancement | Service::SpeechSeparation => ("/health", 45),
             Service::FullDuplex
             | Service::Translation

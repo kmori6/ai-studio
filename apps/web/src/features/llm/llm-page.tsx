@@ -1,3 +1,5 @@
+import AddRounded from "@mui/icons-material/AddRounded";
+import AttachFileRounded from "@mui/icons-material/AttachFileRounded";
 import ChatBubbleOutlineRounded from "@mui/icons-material/ChatBubbleOutlineRounded";
 import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import SendRounded from "@mui/icons-material/SendRounded";
@@ -9,10 +11,12 @@ import {
   Alert,
   Box,
   Button,
+  Chip,
   LinearProgress,
   Link,
   Paper,
   Stack,
+  styled,
   Tab,
   Tabs,
   TextField,
@@ -21,28 +25,75 @@ import {
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { submitOnEnter } from "../../lib/submit-on-enter";
-import { type Mode, streamChat } from "./chat-api";
+import { CloudSettings } from "./cloud-settings";
+import {
+  initialLocalResponsesSettings,
+  LocalResponsesSettings,
+  localResponsesOptions,
+} from "./local-responses-settings";
 import { LocalSettings } from "./local-settings";
-import { parseSettings, preset } from "./settings";
+import { JsonDetails, ResponseDetails } from "./response-details";
+import { ResponseOperations } from "./response-operations";
+import {
+  createResponseRequest,
+  failureMessage,
+  type Mode,
+  responseText,
+  runResponses,
+} from "./responses-api";
+import {
+  type CloudModel,
+  clearRequestContext,
+  cloudModels,
+  initialCloudSettings,
+  isLocalMedia,
+  type JsonObject,
+  jsonObject,
+  localMediaAccept,
+  maxUploadBytes,
+  responseSettings,
+} from "./responses-settings";
+import { ResponsesWebSocket } from "./responses-websocket";
+import { preset } from "./settings";
 
 const localModel = "Qwen4-35B-A3B";
-const defaultCloudModel = "gpt-6-luna";
+const HiddenFileInput = styled("input")({
+  position: "absolute",
+  width: 1,
+  height: 1,
+  padding: 0,
+  margin: -1,
+  overflow: "hidden",
+  clipPath: "inset(50%)",
+  whiteSpace: "nowrap",
+});
+
+type Attachment = { id: string; file: File };
 
 type Message = {
   id: string;
   role: "user" | "assistant";
   content: string;
   reasoning?: string;
+  attachments?: { id: string; name: string }[];
+  responseInput?: JsonObject[];
+  customInput?: boolean;
+  request?: JsonObject;
+  response?: JsonObject;
+  events?: JsonObject[];
+  activity?: string;
 };
 
 type Chat = {
+  revision: number;
   messages: Message[];
+  files: Attachment[];
   draft: string;
   instructions: string;
 };
 
 function emptyChat(): Chat {
-  return { messages: [], draft: "", instructions: "" };
+  return { revision: 0, messages: [], files: [], draft: "", instructions: "" };
 }
 
 export function LlmPage() {
@@ -51,16 +102,34 @@ export function LlmPage() {
     local: emptyChat(),
     cloud: emptyChat(),
   }));
-  const [cloudModel, setCloudModel] = useState(defaultCloudModel);
+  const [cloudModel, setCloudModel] = useState<CloudModel>("gpt-6-luna");
+  const [cloudSettings, setCloudSettings] = useState(initialCloudSettings);
+  const [localSettings, setLocalSettings] = useState(
+    initialLocalResponsesSettings,
+  );
+  const [inputTokens, setInputTokens] = useState<number>();
   const [sampling, setSampling] = useState(() => preset("high"));
   const [phase, setPhase] = useState<"waiting" | "streaming" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const active = useRef<AbortController | null>(null);
   const log = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
   const follow = useRef(true);
   const chat = chats[mode];
+  const { files } = chat;
   const busy = phase !== null;
+  const lastMessage = chat.messages.at(-1);
+  const lastResponseId = lastMessage?.response?.id;
+  const cloudPending =
+    mode === "cloud" &&
+    (lastMessage?.response?.status === "queued" ||
+      lastMessage?.response?.status === "in_progress");
+  const hasInput = Boolean(
+    chat.draft.trim() ||
+      files.length ||
+      (mode === "cloud" ? cloudSettings : localSettings).advanced.trim(),
+  );
 
   useEffect(
     () => () => {
@@ -78,113 +147,210 @@ export function LlmPage() {
   }, [chat.messages]);
 
   function updateChat(update: (chat: Chat) => Chat) {
+    if (mode === "local") setInputTokens(undefined);
     setChats((current) => ({ ...current, [mode]: update(current[mode]) }));
   }
 
-  async function send(event: FormEvent) {
+  function setFiles(next: Attachment[]) {
+    updateChat((current) => ({ ...current, files: next }));
+  }
+
+  function startNewChat() {
+    const previous = active.current;
+    active.current = null;
+    previous?.abort();
+    setPhase(null);
+    setError("");
+    setNotice("新しいチャットを開始しました。");
+    follow.current = true;
+    updateChat((current) => ({
+      ...current,
+      revision: current.revision + 1,
+      messages: [],
+      files: [],
+      draft: "",
+    }));
+    if (mode === "cloud") setCloudSettings(clearRequestContext);
+    else setLocalSettings(clearRequestContext);
+    requestAnimationFrame(() => composer.current?.focus());
+  }
+
+  function send(event: FormEvent) {
     event.preventDefault();
-    const prompt = chat.draft.trim();
-    if (!prompt || active.current) return;
-    const model = cloudModel.trim();
-    let settings: ReturnType<typeof parseSettings> | undefined;
-    try {
-      if (mode === "local") settings = parseSettings(sampling);
-      else if (!model)
-        throw new Error("OpenAI のモデル ID を入力してください。");
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "設定を確認してください。",
-      );
-      return;
-    }
+    void sendResponses();
+  }
+
+  async function sendResponses(outputs?: JsonObject[], count = false) {
+    if (active.current || cloudPending || (!outputs && !hasInput)) return;
+    const prompt = outputs ? "" : chat.draft.trim();
+    const attachments = outputs ? [] : files;
+    const controller = new AbortController();
+    active.current = controller;
+    setPhase("waiting");
+    setError("");
+    setNotice("");
 
     const user: Message = {
       id: crypto.randomUUID(),
       role: "user",
-      content: prompt,
+      content: outputs ? "ツールの結果を送信" : prompt,
+      attachments: attachments.map(({ id, file }) => ({ id, name: file.name })),
     };
     const reply: Message = {
       id: crypto.randomUUID(),
       role: "assistant",
       content: "",
     };
-    const messages = [...chat.messages, user].map(
-      ({ role, content, reasoning }) => ({
-        role,
-        content,
-        ...(settings?.preserve_thinking && reasoning
-          ? { reasoning_content: reasoning }
-          : {}),
-      }),
-    );
-    const instructions = chat.instructions.trim();
-    const payload = settings
-      ? {
-          settings,
-          messages: instructions
-            ? [{ role: "system", content: instructions }, ...messages]
-            : messages,
-        }
-      : { model, instructions, messages };
-
-    const controller = new AbortController();
-    active.current = controller;
-    setPhase("waiting");
-    setError("");
-    setNotice("");
-    follow.current = true;
-    updateChat((current) => ({
-      ...current,
-      messages: [...current.messages, user, { ...reply }],
-      draft: "",
-    }));
-
+    const events: JsonObject[] = [];
+    const publish = () => {
+      if (active.current !== controller) return;
+      const next = { ...reply };
+      updateChat((current) => ({
+        ...current,
+        messages: current.messages.map((message) =>
+          message.id === reply.id ? next : message,
+        ),
+      }));
+    };
     try {
-      const truncated = await streamChat(
+      const { request, userInput, customInput } = await createResponseRequest({
+        options:
+          mode === "local"
+            ? localResponsesOptions(
+                localSettings,
+                sampling,
+                chat.instructions.trim(),
+              )
+            : responseSettings(
+                cloudModel,
+                cloudSettings,
+                chat.instructions.trim(),
+              ),
+        prompt,
+        attachments: attachments.map(({ file }) => file),
+        imageDetail: mode === "cloud" ? cloudSettings.imageDetail : "",
+        messages: chat.messages,
+        outputs,
         mode,
-        payload,
+      });
+      if (controller.signal.aborted || active.current !== controller) {
+        if (active.current === controller) setNotice("送信を停止しました。");
+        return;
+      }
+      if (count) {
+        const result = await runResponses(
+          request,
+          controller.signal,
+          () => {},
+          { mode, count },
+        );
+        if (active.current !== controller || controller.signal.aborted) return;
+        if (typeof result.input_tokens !== "number")
+          throw new Error("入力トークン数が返りませんでした。");
+        setInputTokens(result.input_tokens);
+        return;
+      }
+      user.responseInput = userInput;
+      user.customInput = customInput;
+      user.content ||= customInput
+        ? "詳細リクエストの入力"
+        : attachments.length
+          ? ""
+          : "会話の続きを生成";
+      reply.request = request;
+      follow.current = true;
+      updateChat((current) => ({
+        ...current,
+        messages: [...current.messages, user, { ...reply }],
+        draft: outputs ? current.draft : "",
+        files: outputs ? current.files : [],
+      }));
+      const result = await runResponses(
+        request,
         controller.signal,
-        (delta) => {
+        (event) => {
           if (active.current !== controller || controller.signal.aborted)
             return;
-          reply.content += delta.text ?? "";
-          if (delta.reasoning)
-            reply.reasoning = (reply.reasoning ?? "") + delta.reasoning;
+          events.push(event);
+          if (
+            [
+              "response.created",
+              "response.queued",
+              "response.in_progress",
+            ].includes(String(event.type))
+          ) {
+            reply.response = jsonObject(event.response);
+          }
+          if (
+            (event.type === "response.output_text.delta" ||
+              event.type === "response.refusal.delta") &&
+            typeof event.delta === "string"
+          ) {
+            reply.content += event.delta;
+          } else if (
+            (event.type === "response.reasoning_summary_text.delta" ||
+              event.type === "response.reasoning_text.delta") &&
+            typeof event.delta === "string"
+          ) {
+            reply.reasoning = (reply.reasoning ?? "") + event.delta;
+          } else if (event.type === "response.output_item.added") {
+            const type = jsonObject(event.item)?.type;
+            if (typeof type === "string") reply.activity = type;
+          }
           setPhase("streaming");
-          const next = { ...reply };
-          updateChat((current) => ({
-            ...current,
-            messages: current.messages.map((message) =>
-              message.id === reply.id ? next : message,
-            ),
-          }));
+          publish();
         },
+        { mode, multiAgent: mode === "cloud" && cloudSettings.multiAgent },
       );
-      if (active.current === controller && !controller.signal.aborted) {
-        if (!reply.content && !reply.reasoning)
-          throw new Error("モデルからテキストが返りませんでした。");
-        if (truncated)
+      if (controller.signal.aborted || active.current !== controller) return;
+      Object.assign(reply, responseText(result, mode), {
+        response: result,
+        events,
+        activity: undefined,
+      });
+      publish();
+      if (mode === "local" && customInput && result.status !== "failed") {
+        setLocalSettings(clearRequestContext);
+      }
+      if (result.status === "failed") setError(failureMessage(result));
+      if (mode === "local") {
+        const extra = jsonObject(request.extra_params);
+        const limit =
+          extra?.n_predict ?? extra?.max_tokens ?? request.max_output_tokens;
+        const outputTokens = jsonObject(result.usage)?.output_tokens;
+        if (typeof limit === "number" && limit > 0 && outputTokens === limit) {
           setNotice(
-            "出力上限に達しました。続きが必要な場合は追加で質問できます。",
+            `出力は設定上限の ${limit.toLocaleString()} トークンでした。`,
           );
+        }
       }
     } catch (cause) {
       if (active.current !== controller) return;
-      if (controller.signal.aborted) setNotice("生成を停止しました。");
+      if (controller.signal.aborted) setNotice("受信を停止しました。");
       else
         setError(
           cause instanceof Error
             ? cause.message
             : "応答を取得できませんでした。",
         );
-      if (!reply.content && !reply.reasoning) {
+      if (
+        reply.content ||
+        reply.reasoning ||
+        (reply.response && reply.request?.store === true)
+      ) {
+        reply.events = events;
+        reply.activity = undefined;
+        if (reply.request?.store !== true) reply.response = undefined;
+        publish();
+      } else if (reply.request) {
         updateChat((current) => ({
           ...current,
           messages: current.messages.filter(
-            (message) => message.id !== reply.id && message.id !== user.id,
+            (message) => message.id !== user.id && message.id !== reply.id,
           ),
-          draft: prompt,
+          draft: outputs ? current.draft : prompt,
         }));
+        if (!outputs) setFiles(attachments);
       }
     } finally {
       if (active.current === controller) {
@@ -196,30 +362,9 @@ export function LlmPage() {
 
   return (
     <Stack spacing={1.25} sx={{ height: { md: "100%" }, minHeight: 0 }}>
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          alignItems: "center",
-          flexShrink: 0,
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          rowGap: 1,
-        }}
-      >
-        <Typography variant="h1">LLM</Typography>
-        <Button
-          variant="outlined"
-          disabled={busy || !chat.messages.length}
-          onClick={() => {
-            updateChat((current) => ({ ...current, messages: [] }));
-            setNotice("");
-            setError("");
-          }}
-        >
-          新しいチャット
-        </Button>
-      </Stack>
+      <Typography variant="h1" sx={{ flexShrink: 0 }}>
+        LLM
+      </Typography>
       <Tabs
         value={mode}
         aria-label="実行先"
@@ -241,7 +386,7 @@ export function LlmPage() {
         <Tab
           id="llm-cloud-tab"
           aria-controls="llm-chat"
-          label="OpenAI"
+          label="クラウド"
           value="cloud"
           disabled={busy && mode !== "cloud"}
         />
@@ -251,7 +396,10 @@ export function LlmPage() {
           display: "grid",
           gridTemplateColumns: {
             xs: "minmax(0, 1fr)",
-            md: "minmax(0, 1fr) minmax(230px, 300px)",
+            md:
+              mode === "cloud"
+                ? "minmax(0, 1fr) minmax(255px, 345px)"
+                : "minmax(0, 1fr) minmax(245px, 320px)",
           },
           gridTemplateRows: { md: "minmax(0, 1fr)" },
           gap: 1.5,
@@ -282,19 +430,62 @@ export function LlmPage() {
               borderColor: "divider",
             }}
           >
-            <Typography variant="h2">
-              {mode === "local" ? localModel : cloudModel || "OpenAI"}
-            </Typography>
+            <Stack
+              direction="row"
+              useFlexGap
+              sx={{
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 1,
+              }}
+            >
+              {mode === "cloud" ? (
+                <TextField
+                  select
+                  size="small"
+                  label="クラウドモデル"
+                  sx={{ flex: "1 1 150px", maxWidth: 260, mt: 0.25 }}
+                  value={cloudModel}
+                  onChange={(event) =>
+                    setCloudModel(event.target.value as CloudModel)
+                  }
+                  slotProps={{
+                    select: { native: true },
+                    inputLabel: { shrink: true },
+                  }}
+                  disabled={busy}
+                >
+                  {Object.entries(cloudModels).map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </TextField>
+              ) : (
+                <Typography variant="h2">{localModel}</Typography>
+              )}
+              <Button
+                type="button"
+                size="small"
+                variant="outlined"
+                startIcon={<AddRounded />}
+                onClick={startNewChat}
+                sx={{ whiteSpace: "nowrap" }}
+              >
+                新しいチャット
+              </Button>
+            </Stack>
             <Typography variant="body2" color="text.secondary">
               {mode === "local" ? (
                 <>
-                  UD-IQ4_XS · 初回は約32 GBをダウンロードします。{" "}
+                  UD-IQ4_XS · 初回は約33 GBをダウンロードします。{" "}
                   <Link component={RouterLink} to="/models">
                     モデル管理
                   </Link>
                 </>
               ) : (
-                "このチャットの内容は OpenAI に送信され、API 利用料が発生します。"
+                "入力と添付ファイルはクラウドに送信され、API 利用料が発生します。"
               )}
             </Typography>
           </Stack>
@@ -362,7 +553,7 @@ export function LlmPage() {
                         variant="body2"
                         sx={{ cursor: "pointer" }}
                       >
-                        推論の内容
+                        {mode === "cloud" ? "推論の要約" : "推論の内容"}
                       </Typography>
                       <Typography
                         variant="body2"
@@ -379,11 +570,42 @@ export function LlmPage() {
                       {message.content}
                     </Typography>
                   )}
-                  {!message.reasoning && !message.content && (
-                    <Typography variant="body2" color="text.secondary">
-                      応答を待っています…
+                  {message.attachments?.map(({ id, name }) => (
+                    <Typography key={id} variant="body2">
+                      添付 · {name}
                     </Typography>
-                  )}
+                  ))}
+                  {message.response &&
+                    (!busy || message.id !== lastMessage?.id) && (
+                      <ResponseDetails
+                        result={message.response}
+                        request={message.request}
+                        events={message.events}
+                        disabled={busy || cloudPending}
+                        mode={mode}
+                        onContinue={
+                          message.id === lastMessage?.id
+                            ? (outputs) => void sendResponses(outputs)
+                            : undefined
+                        }
+                      />
+                    )}
+                  {!busy && !message.response && message.events?.length ? (
+                    <JsonDetails
+                      title="受信したストリーミングイベント"
+                      data={message.events}
+                    />
+                  ) : null}
+                  {assistant &&
+                    !message.reasoning &&
+                    !message.content &&
+                    (busy || !message.response) && (
+                      <Typography variant="body2" color="text.secondary">
+                        {busy
+                          ? (message.activity ?? "応答を待っています…")
+                          : "応答の受信を停止しました。"}
+                      </Typography>
+                    )}
                 </Stack>
               );
             })}
@@ -405,10 +627,90 @@ export function LlmPage() {
           >
             {error && <Alert severity="error">{error}</Alert>}
             {notice && <Alert severity="info">{notice}</Alert>}
+            <Stack
+              direction="row"
+              useFlexGap
+              sx={{
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: 0.5,
+                maxHeight: 94,
+                overflowY: "auto",
+              }}
+            >
+              <Button
+                component="label"
+                tabIndex={-1}
+                size="small"
+                startIcon={<AttachFileRounded />}
+                disabled={busy || cloudPending}
+                sx={{
+                  "&:focus-within": {
+                    outline: "2px solid",
+                    outlineColor: "primary.main",
+                  },
+                }}
+              >
+                {mode === "local" ? "画像・動画を添付" : "添付"}
+                <HiddenFileInput
+                  type="file"
+                  multiple
+                  disabled={busy || cloudPending}
+                  aria-label={
+                    mode === "local"
+                      ? "画像・動画を添付"
+                      : "画像・ファイルを添付"
+                  }
+                  accept={mode === "local" ? localMediaAccept : undefined}
+                  onChange={(event) => {
+                    const next = [
+                      ...files,
+                      ...Array.from(event.target.files ?? [], (file) => ({
+                        id: crypto.randomUUID(),
+                        file,
+                      })),
+                    ];
+                    event.target.value = "";
+                    if (
+                      mode === "local" &&
+                      next.some(({ file }) => !isLocalMedia(file))
+                    ) {
+                      setError(
+                        "PNG、JPEG、WebP、GIF の画像か、MP4、WebM、MOV の動画を添付してください。",
+                      );
+                      return;
+                    }
+                    if (
+                      next.reduce((total, { file }) => total + file.size, 0) >
+                      maxUploadBytes
+                    ) {
+                      setError(
+                        "1 回に添付できるファイルは合計 40 MiB までです。",
+                      );
+                      return;
+                    }
+                    setFiles(next);
+                    setError("");
+                  }}
+                />
+              </Button>
+              {files.map(({ id, file }) => (
+                <Chip
+                  key={id}
+                  size="small"
+                  label={file.name}
+                  disabled={busy || cloudPending}
+                  onDelete={() =>
+                    setFiles(files.filter((item) => item.id !== id))
+                  }
+                />
+              ))}
+            </Stack>
             <Stack direction="row" sx={{ gap: 1, alignItems: "flex-end" }}>
               <TextField
                 fullWidth
                 multiline
+                inputRef={composer}
                 minRows={2}
                 maxRows={6}
                 label="メッセージ"
@@ -445,7 +747,7 @@ export function LlmPage() {
                   variant="contained"
                   endIcon={<SendRounded />}
                   sx={{ flexShrink: 0, whiteSpace: "nowrap" }}
-                  disabled={!chat.draft.trim()}
+                  disabled={!hasInput || (mode === "cloud" && cloudPending)}
                 >
                   送信
                 </Button>
@@ -478,22 +780,10 @@ export function LlmPage() {
             id="llm-config"
             aria-controls="llm-config-panel"
           >
-            <Typography variant="h2">
-              {mode === "local" ? "生成設定" : "OpenAI 設定"}
-            </Typography>
+            <Typography variant="h2">Responses API 設定</Typography>
           </AccordionSummary>
           <AccordionDetails>
             <Stack spacing={2}>
-              {mode === "cloud" && (
-                <TextField
-                  label="OpenAI モデル ID"
-                  value={cloudModel}
-                  onChange={(event) => setCloudModel(event.target.value)}
-                  helperText={`初期値は ${defaultCloudModel}。Responses API 対応のモデル ID を指定できます。`}
-                  slotProps={{ htmlInput: { maxLength: 128 } }}
-                  disabled={busy}
-                />
-              )}
               <TextField
                 label="システム指示"
                 value={chat.instructions}
@@ -512,12 +802,70 @@ export function LlmPage() {
                 minRows={2}
                 disabled={busy}
               />
-              {mode === "local" && (
-                <LocalSettings
-                  value={sampling}
-                  onChange={setSampling}
-                  disabled={busy}
-                />
+              {mode === "local" ? (
+                <>
+                  <LocalSettings
+                    value={sampling}
+                    onChange={(next) => {
+                      setSampling(next);
+                      setInputTokens(undefined);
+                    }}
+                    disabled={busy}
+                  />
+                  <LocalResponsesSettings
+                    value={localSettings}
+                    onChange={(next) => {
+                      setLocalSettings(next);
+                      setInputTokens(undefined);
+                    }}
+                    disabled={busy}
+                    canCount={hasInput}
+                    inputTokens={inputTokens}
+                    onCount={() => void sendResponses(undefined, true)}
+                  />
+                </>
+              ) : (
+                <>
+                  <CloudSettings
+                    value={cloudSettings}
+                    onChange={setCloudSettings}
+                    disabled={busy}
+                  />
+                  <ResponsesWebSocket
+                    model={cloudModel}
+                    multiAgent={cloudSettings.multiAgent}
+                  />
+                  <ResponseOperations
+                    key={chat.revision}
+                    multiAgent={cloudSettings.multiAgent}
+                    latestId={
+                      typeof lastResponseId === "string"
+                        ? lastResponseId
+                        : undefined
+                    }
+                    request={
+                      lastMessage?.request ?? {
+                        model: cloudModel,
+                        input: chat.draft.trim(),
+                      }
+                    }
+                    disabled={busy}
+                    onResult={(result) =>
+                      updateChat((current) => ({
+                        ...current,
+                        messages: current.messages.map((message) =>
+                          result.id && message.response?.id === result.id
+                            ? {
+                                ...message,
+                                ...responseText(result),
+                                response: result,
+                              }
+                            : message,
+                        ),
+                      }))
+                    }
+                  />
+                </>
               )}
             </Stack>
           </AccordionDetails>

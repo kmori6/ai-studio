@@ -19,5 +19,6 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --extra 
 
 FROM comfy AS local
 COPY src ./src
+COPY NOTICE ./NOTICE
 USER 65532:65532
 CMD ["/app/.venv/bin/uvicorn", "presentation.local:app", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]

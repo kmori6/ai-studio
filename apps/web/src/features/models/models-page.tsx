@@ -28,6 +28,7 @@ type ModelState = {
     | "ocr"
     | "image-generation"
     | "video-generation"
+    | "music-generation"
     | "diarization"
     | "embedding"
     | "speech-enhancement"

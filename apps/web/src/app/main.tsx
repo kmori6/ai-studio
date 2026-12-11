@@ -50,6 +50,11 @@ const VideoGenerationPage = lazy(async () => ({
     .VideoGenerationPage,
 }));
 
+const MusicGenerationPage = lazy(async () => ({
+  default: (await import("../features/music-generation/music-generation-page"))
+    .MusicGenerationPage,
+}));
+
 const DiarizationPage = lazy(async () => ({
   default: (await import("../features/diarization/diarization-page"))
     .DiarizationPage,
@@ -196,6 +201,18 @@ createRoot(root).render(
                   }
                 >
                   <VideoGenerationPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="music-generation"
+              element={
+                <Suspense
+                  fallback={
+                    <LinearProgress aria-label="音楽生成画面を読み込み中" />
+                  }
+                >
+                  <MusicGenerationPage />
                 </Suspense>
               }
             />

@@ -7,6 +7,7 @@ mod full_duplex;
 mod image_generation;
 mod llm;
 mod local;
+mod music_generation;
 mod ocr;
 mod socket;
 mod speech_enhancement;
@@ -54,6 +55,7 @@ pub struct State {
     pub llm_cloud: Arc<OnDemandCompose>,
     pub image_cloud: Arc<OnDemandCompose>,
     pub video_cloud: Arc<OnDemandCompose>,
+    pub music_cloud: Arc<OnDemandCompose>,
     pub vad: Arc<OnDemandCompose>,
     pub vap: Arc<OnDemandCompose>,
     pub internal_token: String,
@@ -79,6 +81,7 @@ pub fn router(state: State, tailscale_origin: Option<String>) -> Router {
         .merge(vad::router())
         .merge(vap::router())
         .merge(video_generation::router())
+        .merge(music_generation::router())
         .route("/api/decide", post(decide))
         .route(
             "/api/{service}/runtime",
@@ -297,6 +300,7 @@ async fn send_multipart_with_timeout(
         HeaderName::from_static("x-irodori-seed"),
         HeaderName::from_static("x-image-seed"),
         HeaderName::from_static("x-video-seed"),
+        HeaderName::from_static("x-music-seed"),
     ]
     .into_iter()
     .filter_map(|name| {

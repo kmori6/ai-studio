@@ -6,14 +6,14 @@ mod presentation;
 use anyhow::Result;
 use application::{ManagedService, Studio};
 use domain::model::{
-    EMBEDDING_GEMMA, HARU, IRODORI, MEANVC2, MING_IMAGE, Model, NEMOTRON, NEMOTRON_DIARIZATION,
-    PADDLE_OCR, QWEN, SMAUG_DECISIONS, SPEECH_ENHANCEMENT, SPEECH_SEPARATION, SPEECH_TRANSLATION,
-    Service, TEXT_TRANSLATION, WAN_VIDEO,
+    ACE_STEP, EMBEDDING_GEMMA, HARU, IRODORI, MEANVC2, MING_IMAGE, Model, NEMOTRON,
+    NEMOTRON_DIARIZATION, PADDLE_OCR, QWEN, SMAUG_DECISIONS, SPEECH_ENHANCEMENT, SPEECH_SEPARATION,
+    SPEECH_TRANSLATION, Service, TEXT_TRANSLATION, WAN_VIDEO,
 };
 use infrastructure::{
     compose::{
         ASR_HTTP, ASR_WS, Compose, DECISION_HTTP, FULL_DUPLEX_CLOUD_HTTP, IMAGE_CLOUD_HTTP,
-        LLM_CLOUD_HTTP, OnDemandCompose, VAD_HTTP, VAP_HTTP, VIDEO_CLOUD_HTTP,
+        LLM_CLOUD_HTTP, MUSIC_CLOUD_HTTP, OnDemandCompose, VAD_HTTP, VAP_HTTP, VIDEO_CLOUD_HTTP,
     },
     model_store::ModelFolder,
 };
@@ -125,6 +125,12 @@ async fn main() -> Result<()> {
             "apps/video/models",
         ),
         managed(
+            Service::MusicGeneration,
+            &ACE_STEP,
+            "STUDIO_MUSIC_MODEL_DIR",
+            "apps/music/models",
+        ),
+        managed(
             Service::Diarization,
             &NEMOTRON_DIARIZATION,
             "STUDIO_DIARIZATION_MODEL_DIR",
@@ -197,6 +203,13 @@ async fn main() -> Result<()> {
             service: "video-generation-cloud",
             origin: VIDEO_CLOUD_HTTP,
             token_env: "STUDIO_VIDEO_TOKEN",
+            startup: tokio::sync::Mutex::new(()),
+        }),
+        music_cloud: Arc::new(OnDemandCompose {
+            root: root.clone(),
+            service: "music-generation-cloud",
+            origin: MUSIC_CLOUD_HTTP,
+            token_env: "STUDIO_MUSIC_TOKEN",
             startup: tokio::sync::Mutex::new(()),
         }),
         llm_cloud: Arc::new(OnDemandCompose {

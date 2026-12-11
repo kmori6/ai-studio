@@ -143,6 +143,8 @@ services:
       - "8080"
       - --model
       - "/models/${STUDIO_LLM_MODEL_BUNDLE:-qwen4-35b-a3b}/${STUDIO_LLM_MODEL_FILE:-Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf}"
+      - --mmproj
+      - "/models/${STUDIO_LLM_MODEL_BUNDLE:-qwen4-35b-a3b}/${STUDIO_LLM_MMPROJ_FILE:-mmproj-F16.gguf}"
       - --alias
       - qwen4-35b-a3b
       - --no-ui
@@ -655,6 +657,57 @@ services:
       STUDIO_VIDEO_TOKEN: "${STUDIO_VIDEO_TOKEN:-}"
     ports:
       - "127.0.0.1:8814:8080"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  music-generation:
+    profiles: [music-generation]
+    platform: linux/amd64
+    build:
+      context: ./apps/music
+      dockerfile: docker/Dockerfile
+      target: local
+    environment:
+      STUDIO_MUSIC_MODEL_PATH: "/models/${STUDIO_MUSIC_MODEL_BUNDLE:-ace-step-v15-xl-turbo}"
+      STUDIO_MUSIC_TOKEN: "${STUDIO_MUSIC_TOKEN:-}"
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    ports:
+      - "127.0.0.1:8816:8080"
+    volumes:
+      - type: bind
+        source: "${STUDIO_MUSIC_MODEL_DIR:-./apps/music/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  music-generation-cloud:
+    profiles: [music-generation-cloud]
+    platform: linux/amd64
+    build:
+      context: ./apps/music
+      dockerfile: docker/Dockerfile
+      target: cloud
+    env_file:
+      - path: ./apps/music/.env
+        required: false
+    environment:
+      STUDIO_MUSIC_TOKEN: "${STUDIO_MUSIC_TOKEN:-}"
+    ports:
+      - "127.0.0.1:8817:8080"
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]

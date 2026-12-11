@@ -79,10 +79,30 @@ impl ModelFolder {
         fs::create_dir_all(&files).await?;
         self.progress
             .store(self.partial_bytes().await?, Ordering::Relaxed);
+        let installed = self.directory();
+        let reuse_bundle = self.model.bundle.is_some()
+            && fs::symlink_metadata(&installed)
+                .await
+                .is_ok_and(|info| info.is_dir());
         for artifact in self.model.artifacts {
             let path = files.join(artifact.filename);
             if let Some(parent) = path.parent() {
                 fs::create_dir_all(parent).await?;
+            }
+            let source = installed.join(artifact.filename);
+            if reuse_bundle
+                && fs::symlink_metadata(&source)
+                    .await
+                    .is_ok_and(|info| info.is_file() && info.len() == artifact.bytes)
+                && matches_digest(&installed, artifact).await?
+            {
+                // Upgrading a bundle only transfers files that are missing or changed.
+                let resumed = model_transfer::partial_bytes(pending, artifact).await?;
+                ignore_missing(fs::remove_file(&path).await)?;
+                fs::hard_link(source, path).await?;
+                self.progress
+                    .fetch_add(artifact.bytes - resumed, Ordering::Relaxed);
+                continue;
             }
             let url = self.model.url(artifact);
             model_transfer::complete(pending, &self.http, &url, artifact, |bytes| {
