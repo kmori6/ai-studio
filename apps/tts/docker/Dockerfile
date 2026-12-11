@@ -11,7 +11,7 @@ COPY pyproject.toml uv.lock ./
 ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never HF_HUB_OFFLINE=1 \
     NVIDIA_DRIVER_CAPABILITIES=compute,utility
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --cache-dir /root/.cache/uv
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --extra local --cache-dir /root/.cache/uv
 COPY src ./src
 USER 65532:65532
 CMD ["/app/.venv/bin/uvicorn", "presentation.routes:app", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]

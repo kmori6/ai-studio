@@ -2,14 +2,15 @@
 name = "ai-studio-tts"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = [
-    "fastapi",
+dependencies = ["fastapi", "httpx", "pydantic", "uvicorn[standard]"]
+
+[project.optional-dependencies]
+local = [
     "irodori-tts",
     "python-multipart",
     "soundfile",
     "torch>=2.10,<2.11",
     "torchaudio>=2.10,<2.11",
-    "uvicorn[standard]",
 ]
 
 [dependency-groups]
@@ -43,6 +44,8 @@ src = ["src"]
 [tool.mypy]
 python_version = "3.12"
 check_untyped_defs = true
+explicit_package_bases = true
+mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
 
 [[tool.mypy.overrides]]
 module = ["irodori_tts.*", "soundfile"]
