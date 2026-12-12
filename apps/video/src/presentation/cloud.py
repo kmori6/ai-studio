@@ -47,8 +47,8 @@ def health() -> dict[str, bool]:
 
 def gemini_credentials() -> tuple[str, str | None]:
     provider = os.getenv("GEMINI_VIDEO_PROVIDER", "developer").strip()
+    key = os.getenv("GEMINI_API_KEY", "").strip()
     if provider == "developer":
-        key = os.getenv("GEMINI_API_KEY", "").strip()
         if not key:
             raise HTTPException(
                 503, "apps/video/.env に GEMINI_API_KEY を設定してください。"
@@ -56,11 +56,11 @@ def gemini_credentials() -> tuple[str, str | None]:
         return key, None
     if provider == "vertex":
         project = os.getenv("GOOGLE_CLOUD_PROJECT", "").strip()
-        key = os.getenv("GOOGLE_CLOUD_API_KEY", "").strip()
+        key = os.getenv("GOOGLE_CLOUD_API_KEY", "").strip() or key
         if not key or not re.fullmatch(r"[a-z][a-z0-9-]{4,28}[a-z0-9]", project):
             raise HTTPException(
                 503,
-                "apps/video/.env に GOOGLE_CLOUD_PROJECT のプロジェクト ID と GOOGLE_CLOUD_API_KEY を設定してください。",
+                "apps/video/.env の GOOGLE_CLOUD_PROJECT にプロジェクト ID、GEMINI_API_KEY に Google Cloud の API キーを設定してください。",
             )
         return key, project
     raise HTTPException(
