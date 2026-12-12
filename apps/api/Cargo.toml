@@ -13,7 +13,7 @@ axum = { version = "0.8", features = ["ws"] }
 base64 = "0.22"
 dotenvy = "0.15"
 futures-util = "0.3"
-reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream", "json"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream", "json", "multipart"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"

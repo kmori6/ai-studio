@@ -26,13 +26,14 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { AgentPanel } from "../features/agent/agent-panel";
 
 export function Layout() {
   const { pathname } = useLocation();
   const [agentOpen, setAgentOpen] = useState(false);
+  const agentToggle = useRef<HTMLButtonElement>(null);
   return (
     <Box
       sx={{
@@ -41,7 +42,7 @@ export function Layout() {
         display: { md: "grid" },
         gridTemplateColumns: {
           md: "204px minmax(0, 1fr)",
-          lg: agentOpen ? "204px minmax(0, 1fr) 350px" : "204px minmax(0, 1fr)",
+          lg: agentOpen ? "204px minmax(0, 1fr) 400px" : "204px minmax(0, 1fr)",
         },
         gridTemplateRows: { md: "minmax(0, 1fr)" },
       }}
@@ -141,6 +142,7 @@ export function Layout() {
         }}
       >
         <Button
+          ref={agentToggle}
           size="small"
           startIcon={<ChatBubbleOutlineRoundedIcon />}
           aria-controls="studio-agent"
@@ -157,7 +159,13 @@ export function Layout() {
           <Outlet />
         </Box>
       </Box>
-      <AgentPanel open={agentOpen} close={() => setAgentOpen(false)} />
+      <AgentPanel
+        open={agentOpen}
+        close={() => {
+          setAgentOpen(false);
+          agentToggle.current?.focus({ preventScroll: true });
+        }}
+      />
     </Box>
   );
 }

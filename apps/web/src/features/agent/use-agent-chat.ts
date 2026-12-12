@@ -1,18 +1,33 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserPage } from "./browser-page";
 
-export type ChatItem =
+type Operation = {
+  id: string;
+  message: string;
+  status: "running" | "completed" | "failed" | "cancelled";
+};
+
+export type ToolProgress = {
+  id: string;
+  kind: "progress";
+  operations: Operation[];
+  interrupted?: boolean;
+};
+
+type ChatItem =
   | {
       id: string;
       kind: "user" | "assistant" | "activity" | "error";
       text: string;
     }
+  | ToolProgress
   | { id: string; kind: "artifact"; file: File };
 
 type Event =
-  | { type: "delta"; text: string }
+  | { type: "delta"; id?: string; text: string }
   | { type: "activity" | "error"; message: string }
   | { type: "artifact"; id: string; name: string; mime: string; data: string }
+  | ({ type: "operation" } & Operation)
   | {
       type: "tool";
       id: number;
@@ -28,6 +43,13 @@ type Event =
     }
   | { type: "done"; status: string };
 
+type Turn = {
+  id: string;
+  controller: AbortController;
+  page: BrowserPage;
+  operations: Promise<void>;
+};
+
 function message(cause: unknown) {
   return cause instanceof Error
     ? cause.message
@@ -37,11 +59,9 @@ function message(cause: unknown) {
 export function useAgentChat() {
   const [items, setItems] = useState<ChatItem[]>([]);
   const [busy, setBusy] = useState(false);
-  const target = useRef<BrowserPage | null>(null);
-  const turn = useRef<AbortController | null>(null);
+  const turn = useRef<Turn | null>(null);
   const connection = useRef<WebSocket | null>(null);
   const files = useRef(new Map<string, File>());
-  const operations = useRef(Promise.resolve());
 
   function add(
     kind: "user" | "assistant" | "activity" | "error",
@@ -51,10 +71,61 @@ export function useAgentChat() {
     setItems((previous) => [...previous, { id, kind, text }]);
   }
 
-  function finish() {
-    turn.current?.abort();
+  function updateOperation(current: Turn, operation: Operation) {
+    if (turn.current !== current || current.controller.signal.aborted) return;
+    setItems((previous) => {
+      const group = previous.find((item) => item.id === current.id);
+      if (group?.kind !== "progress") {
+        return [
+          ...previous,
+          { id: current.id, kind: "progress", operations: [operation] },
+        ];
+      }
+      const operations = group.operations.some(({ id }) => id === operation.id)
+        ? group.operations.map((step) =>
+            step.id === operation.id ? operation : step,
+          )
+        : [...group.operations, operation];
+      return previous.map((item) =>
+        item === group ? { ...group, operations } : item,
+      );
+    });
+  }
+
+  function finish(interrupted = false) {
+    const current = turn.current;
+    current?.controller.abort();
     turn.current = null;
-    target.current = null;
+    if (current) {
+      setItems((previous) => {
+        const group = previous.find((item) => item.id === current.id);
+        if (group?.kind !== "progress") {
+          return interrupted
+            ? [
+                ...previous,
+                {
+                  id: current.id,
+                  kind: "activity",
+                  text: "実行を中断しました",
+                },
+              ]
+            : previous;
+        }
+        return previous.map((item) =>
+          item === group
+            ? {
+                ...group,
+                interrupted,
+                operations: group.operations.map((operation) =>
+                  operation.status === "running"
+                    ? { ...operation, status: "cancelled" }
+                    : operation,
+                ),
+              }
+            : item,
+        );
+      });
+    }
     setBusy(false);
   }
 
@@ -66,7 +137,7 @@ export function useAgentChat() {
 
   useEffect(
     () => () => {
-      turn.current?.abort();
+      turn.current?.controller.abort();
       connection.current?.close();
       connection.current = null;
     },
@@ -75,19 +146,40 @@ export function useAgentChat() {
 
   async function handleTool(
     socket: WebSocket,
+    current: Turn,
     event: Extract<Event, { type: "tool" }>,
   ) {
-    const page = target.current;
-    const signal = turn.current?.signal;
+    const { page, controller } = current;
+    const { signal } = controller;
+    if (signal.aborted || connection.current !== socket) return;
+    const id = `browser:${event.id}`;
+    const args = event.arguments;
+    const inspect = event.tool === "inspect_page";
+    let label = inspect ? "画面を確認しています…" : "画面を操作しています…";
+    updateOperation(current, { id, message: label, status: "running" });
     try {
-      if (!page || page.path !== event.page || !signal || signal.aborted)
+      if (page.path !== event.page)
         throw new Error(
           "表示中の画面が変わりました。対象の画面で依頼してください。",
         );
-      const args = event.arguments;
       let result: object;
-      if (event.tool === "inspect_page") {
-        result = await page.inspect(args.wait_for_idle === true, signal);
+      if (inspect) {
+        const snapshot = await page.inspect(
+          args.wait_for_idle === true,
+          signal,
+          (progress) => {
+            label = progress?.includes("合成")
+              ? "音声を合成しています…"
+              : "処理の完了を待っています…";
+            updateOperation(current, { id, message: label, status: "running" });
+          },
+        );
+        result = snapshot;
+        label = snapshot.working
+          ? "画面の処理は続いています"
+          : args.wait_for_idle
+            ? "処理結果を確認しました"
+            : "現在の画面を確認しました";
       } else {
         if (typeof args.action !== "string" || typeof args.target !== "string")
           throw new Error("操作する項目を指定してください。");
@@ -100,19 +192,18 @@ export function useAgentChat() {
             : undefined,
           signal,
         );
-        const { action, label } = resultOfAction;
-        add(
-          "activity",
+        const { action, label: control } = resultOfAction;
+        label =
           action === "click"
-            ? `「${label}」をクリックしました`
+            ? `「${control}」をクリックしました`
             : action === "attach"
-              ? `「${label}」にファイルを添付しました`
-              : `「${label}」に入力しました`,
-        );
+              ? `「${control}」にファイルを添付しました`
+              : `「${control}」に入力しました`;
         result = resultOfAction;
       }
       signal.throwIfAborted();
       if (connection.current === socket) {
+        updateOperation(current, { id, message: label, status: "completed" });
         socket.send(
           JSON.stringify({
             type: "tool_result",
@@ -136,21 +227,29 @@ export function useAgentChat() {
           }),
         );
       }
-      if (!signal?.aborted) add("activity", message(error));
+      updateOperation(current, {
+        id,
+        message: message(error),
+        status: "failed",
+      });
     }
   }
 
   function receive(socket: WebSocket, event: Event) {
     switch (event.type) {
       case "delta": {
-        const id = crypto.randomUUID();
+        if (!event.text || turn.current?.controller.signal.aborted) break;
+        const id = event.id ? `assistant:${event.id}` : crypto.randomUUID();
         setItems((previous) => {
-          const last = previous.at(-1);
-          return last?.kind === "assistant"
-            ? [
-                ...previous.slice(0, -1),
-                { ...last, text: last.text + event.text },
-              ]
+          const existing = event.id
+            ? previous.find((item) => item.id === id)
+            : previous.at(-1);
+          return existing?.kind === "assistant"
+            ? previous.map((item) =>
+                item === existing
+                  ? { ...existing, text: existing.text + event.text }
+                  : item,
+              )
             : [...previous, { id, kind: "assistant", text: event.text }];
         });
         break;
@@ -172,28 +271,43 @@ export function useAgentChat() {
       case "activity":
         add("activity", event.message);
         break;
-      case "tool":
-        operations.current = operations.current.then(() =>
-          handleTool(socket, event),
-        );
+      case "operation": {
+        const current = turn.current;
+        if (current)
+          updateOperation(current, {
+            id: `server:${event.id}`,
+            message: event.message,
+            status: event.status,
+          });
         break;
+      }
+      case "tool": {
+        const current = turn.current;
+        if (current)
+          current.operations = current.operations.then(() =>
+            handleTool(socket, current, event),
+          );
+        break;
+      }
       case "error":
         add("error", event.message);
         finish();
         disconnect();
         break;
       case "done":
-        if (event.status === "interrupted")
-          add("activity", "エージェントの実行を中断しました");
-        finish();
+        finish(event.status === "interrupted");
         break;
     }
   }
 
   function send(text: string, page: string) {
     if (!text.trim() || turn.current) return;
-    target.current = new BrowserPage(page);
-    turn.current = new AbortController();
+    turn.current = {
+      id: crypto.randomUUID(),
+      controller: new AbortController(),
+      page: new BrowserPage(page),
+      operations: Promise.resolve(),
+    };
     setBusy(true);
     add("user", text);
     const payload = JSON.stringify({
@@ -239,11 +353,11 @@ export function useAgentChat() {
   }
 
   function stop() {
-    turn.current?.abort();
+    turn.current?.controller.abort();
     if (connection.current?.readyState === WebSocket.OPEN) {
       connection.current.send(JSON.stringify({ type: "stop" }));
     } else {
-      finish();
+      finish(true);
       disconnect();
     }
   }

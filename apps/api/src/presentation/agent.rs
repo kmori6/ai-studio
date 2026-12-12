@@ -1,28 +1,31 @@
-use std::{collections::HashSet, time::Duration};
+use std::collections::HashSet;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use axum::{
-    Router,
+    Json, Router,
+    body::Bytes,
     extract::{
-        State, WebSocketUpgrade,
+        DefaultBodyLimit, State, WebSocketUpgrade,
         ws::{Message, WebSocket},
     },
+    http::{HeaderMap, StatusCode, header::CONTENT_TYPE},
     response::Response,
-    routing::get,
+    routing::{get, post},
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
-use futures_util::{SinkExt, StreamExt, stream::FuturesUnordered};
+use futures_util::{StreamExt, stream::FuturesUnordered};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use tokio::{task::JoinHandle, time::timeout};
-use tokio_tungstenite::tungstenite::Message as Upstream;
+use tokio::task::JoinHandle;
 use uuid::Uuid;
 
-use super::State as AppState;
+use super::{ApiError, State as AppState};
 use crate::{
     application::agent::validate_input,
     infrastructure::{
-        agent_media::{Artifact, open_transcription},
+        agent_media::{
+            Artifact, DICTATION_BYTES_PER_SAMPLE, DICTATION_SAMPLE_RATE, transcribe_dictation,
+        },
         codex::Codex,
     },
 };
@@ -51,11 +54,14 @@ struct Turn {
 }
 
 type MediaJob = JoinHandle<(String, Value, Result<Artifact>)>;
+const DICTATION_BYTES_PER_SECOND: usize =
+    DICTATION_SAMPLE_RATE as usize * DICTATION_BYTES_PER_SAMPLE as usize;
 
 pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/api/agent/chat", get(chat))
-        .route("/api/agent/dictation", get(dictation))
+    Router::new().route("/api/agent/chat", get(chat)).route(
+        "/api/agent/dictation",
+        post(dictation).layer(DefaultBodyLimit::max(120 * DICTATION_BYTES_PER_SECOND)),
+    )
 }
 
 async fn chat(State(state): State<AppState>, ws: WebSocketUpgrade) -> Response {
@@ -121,12 +127,13 @@ async fn chat_session(socket: &mut WebSocket, state: AppState) -> Result<()> {
                         match result {
                             Ok(file) => {
                                 let artifact_id = Uuid::new_v4().to_string();
+                                emit(socket, json!({"type":"operation","id":id.to_string(),"status":"completed","message":format!("{} を作成しました", file.name)})).await?;
                                 emit(socket, json!({"type":"artifact","id":artifact_id,"name":file.name,"mime":file.mime,"data":STANDARD.encode(file.bytes)})).await?;
                                 codex.tool_result(id, true, &json!({"artifact_id":artifact_id,"filename":file.name,"mime":file.mime}).to_string()).await?;
                             }
                             Err(error) => {
                                 let message = short_error(&error);
-                                emit(socket, json!({"type":"activity","message":message})).await?;
+                                emit(socket, json!({"type":"operation","id":id.to_string(),"status":"failed","message":message})).await?;
                                 codex.tool_result(id, false, &message).await?;
                             }
                         }
@@ -255,7 +262,11 @@ async fn codex_message(
     match method {
         "item/agentMessage/delta" if !turn.cancelled => {
             if let Some(delta) = params["delta"].as_str() {
-                emit(socket, json!({"type":"delta","text":delta})).await?;
+                emit(
+                    socket,
+                    json!({"type":"delta","id":params["itemId"],"text":delta}),
+                )
+                .await?;
             }
         }
         "item/tool/call" => {
@@ -286,7 +297,7 @@ async fn codex_message(
                 if turn.id.is_none() {
                     turn.id = Some(turn_id.clone());
                 }
-                emit(socket, json!({"type":"activity","message":if tool == "generate_image" {"画像を生成中"} else {"試験用ファイルを作成中"}})).await?;
+                emit(socket, json!({"type":"operation","id":id.to_string(),"status":"running","message":if tool == "generate_image" {"画像を生成しています…"} else {"サンプルファイルを作成しています…"}})).await?;
                 let agent = state.agent.clone();
                 let http = state.http.clone();
                 let tool = tool.to_owned();
@@ -325,60 +336,38 @@ async fn codex_message(
     Ok(())
 }
 
-async fn dictation(State(state): State<AppState>, ws: WebSocketUpgrade) -> Response {
-    ws.max_message_size(64 * 1024).on_upgrade(move |mut socket| async move {
-        let Some(key) = state.agent.key.as_deref() else {
-            let _ = emit(&mut socket, json!({"type":"error","message":"apps/api/.env に OPENAI_API_KEY を設定してください。"})).await;
-            return;
-        };
-        if !timeout(Duration::from_secs(180), dictate(&mut socket, key)).await.is_ok_and(|result| result.is_ok()) {
-            let _ = emit(&mut socket, json!({"type":"error","message":"音声入力を完了できませんでした。API キーと接続を確認してください。"})).await;
-        }
-    })
-}
-
-async fn dictate(socket: &mut WebSocket, key: &str) -> Result<()> {
-    let mut upstream = open_transcription(key).await?;
-    let mut received = 0;
-    let mut committed = false;
-    loop {
-        tokio::select! {
-            message = socket.recv() => match message.transpose()? {
-                Some(Message::Binary(bytes)) if !committed => {
-                    received += bytes.len();
-                    ensure!(received <= 120 * 24_000 * 2, "録音は2分以内です。");
-                    upstream.send(Upstream::Text(json!({"type":"input_audio_buffer.append","audio":STANDARD.encode(bytes)}).to_string().into())).await?;
-                }
-                Some(Message::Text(text)) if text == "finish" && !committed => {
-                    committed = true;
-                    if received < 4_800 {
-                        emit(socket, json!({"type":"final","text":""})).await?;
-                        return Ok(());
-                    }
-                    upstream.send(Upstream::Text(json!({"type":"input_audio_buffer.commit"}).to_string().into())).await?;
-                }
-                None | Some(Message::Close(_)) => return Ok(()),
-                _ => {}
-            },
-            message = upstream.next() => {
-                match message.transpose()?.context("Transcription connection closed")? {
-                    Upstream::Text(text) => {
-                        let data: Value = serde_json::from_str(&text)?;
-                        match data["type"].as_str().unwrap_or_default() {
-                            "session.updated" | "transcription_session.updated" => emit(socket, json!({"type":"ready"})).await?,
-                            "conversation.item.input_audio_transcription.delta" => emit(socket, json!({"type":"partial","delta":data["delta"]})).await?,
-                            "conversation.item.input_audio_transcription.completed" => {
-                                emit(socket, json!({"type":"final","text":data["transcript"]})).await?;
-                                return Ok(());
-                            }
-                            "error" | "conversation.item.input_audio_transcription.failed" => anyhow::bail!("Transcription failed"),
-                            _ => {}
-                        }
-                    }
-                    Upstream::Close(_) => anyhow::bail!("Transcription connection closed"),
-                    _ => {}
-                }
-            }
-        }
+async fn dictation(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    pcm: Bytes,
+) -> Result<Json<Value>, ApiError> {
+    if headers
+        .get(CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        != Some("application/octet-stream")
+        || !pcm
+            .len()
+            .is_multiple_of(DICTATION_BYTES_PER_SAMPLE as usize)
+    {
+        return Err(ApiError(
+            StatusCode::BAD_REQUEST,
+            "録音データの形式を確認してください。",
+        ));
     }
+    if pcm.len() < DICTATION_BYTES_PER_SECOND / 10 {
+        return Ok(Json(json!({"text": ""})));
+    }
+    let key = state.agent.key.as_deref().ok_or(ApiError(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "apps/api/.env に OPENAI_API_KEY を設定し、API を再起動してください。",
+    ))?;
+    let text = transcribe_dictation(&state.http, key, &pcm)
+        .await
+        .map_err(|_| {
+            ApiError(
+                StatusCode::BAD_GATEWAY,
+                "音声入力を完了できませんでした。API キーと接続を確認してください。",
+            )
+        })?;
+    Ok(Json(json!({"text": text})))
 }

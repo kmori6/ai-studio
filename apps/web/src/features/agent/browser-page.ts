@@ -173,17 +173,27 @@ export class BrowserPage {
     return controls;
   }
 
-  async inspect(wait: boolean, signal: AbortSignal) {
+  async inspect(
+    wait: boolean,
+    signal: AbortSignal,
+    onWaiting: (label: string | null) => void,
+  ) {
     const start = performance.now();
     let busy = false;
+    let reportedWait = false;
     do {
       signal.throwIfAborted();
-      busy = [
+      const progress = [
         ...this.root().querySelectorAll(
           '[role="progressbar"], [aria-busy=true]',
         ),
-      ].some(visible);
+      ].find(visible);
+      busy = Boolean(progress);
       if (!wait || !busy || performance.now() - start >= 45_000) break;
+      if (!reportedWait) {
+        onWaiting(progress?.getAttribute("aria-label") ?? null);
+        reportedWait = true;
+      }
       await new Promise<void>((resolve) => window.setTimeout(resolve, 200));
     } while (busy);
 

@@ -2,13 +2,10 @@ use std::{os::unix::fs::MetadataExt, path::Path, process::Stdio, time::Duration}
 
 use anyhow::{Context, Result, ensure};
 use base64::{Engine, engine::general_purpose::STANDARD};
-use futures_util::SinkExt;
+use reqwest::multipart::{Form, Part};
+use serde::Deserialize;
 use serde_json::{Value, json};
-use tokio::{net::TcpStream, process::Command, time::timeout};
-use tokio_tungstenite::{
-    MaybeTlsStream, WebSocketStream, connect_async,
-    tungstenite::{Message, client::IntoClientRequest, http::HeaderValue},
-};
+use tokio::{process::Command, time::timeout};
 use uuid::Uuid;
 
 const MAX_ARTIFACT: usize = 5 * 1024 * 1024;
@@ -172,29 +169,50 @@ pub async fn generate_image(http: &reqwest::Client, key: &str, prompt: &str) -> 
     artifact("generated.png", STANDARD.decode(encoded)?)
 }
 
-pub type TranscriptionSocket = WebSocketStream<MaybeTlsStream<TcpStream>>;
+pub const DICTATION_SAMPLE_RATE: u32 = 24_000;
+pub const DICTATION_BYTES_PER_SAMPLE: u16 = 2;
 
-pub async fn open_transcription(key: &str) -> Result<TranscriptionSocket> {
-    let mut request =
-        "wss://api.openai.com/v1/realtime?intent=transcription".into_client_request()?;
-    request.headers_mut().insert(
-        "authorization",
-        HeaderValue::from_str(&format!("Bearer {key}"))?,
-    );
-    let (mut socket, _) = timeout(Duration::from_secs(12), connect_async(request)).await??;
-    socket
-        .send(Message::Text(
-            json!({
-                "type": "session.update",
-                "session": {"type":"transcription", "audio":{"input":{
-                    "format":{"type":"audio/pcm","rate":24000},
-                    "transcription":{"model":"gpt-live-transcribe"},
-                    "turn_detection":null
-                }}}
-            })
-            .to_string()
-            .into(),
-        ))
+pub async fn transcribe_dictation(http: &reqwest::Client, key: &str, pcm: &[u8]) -> Result<String> {
+    #[derive(Deserialize)]
+    struct Transcription {
+        text: String,
+    }
+
+    let file = Part::bytes(dictation_wav(pcm))
+        .file_name("dictation.wav")
+        .mime_str("audio/wav")?;
+    let form = Form::new()
+        .text("model", "gpt-transcribe")
+        .part("file", file);
+    let result = http
+        .post("https://api.openai.com/v1/audio/transcriptions")
+        .bearer_auth(key)
+        .timeout(Duration::from_secs(45))
+        .multipart(form)
+        .send()
+        .await?
+        .error_for_status()?
+        .json::<Transcription>()
         .await?;
-    Ok(socket)
+    Ok(result.text)
+}
+
+fn dictation_wav(pcm: &[u8]) -> Vec<u8> {
+    let data_size = pcm.len() as u32;
+    let byte_rate = DICTATION_SAMPLE_RATE * u32::from(DICTATION_BYTES_PER_SAMPLE);
+    let mut wav = Vec::with_capacity(pcm.len() + 44);
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&(data_size + 36).to_le_bytes());
+    wav.extend_from_slice(b"WAVEfmt ");
+    wav.extend_from_slice(&16_u32.to_le_bytes()); // PCM format chunk size
+    wav.extend_from_slice(&1_u16.to_le_bytes()); // PCM format
+    wav.extend_from_slice(&1_u16.to_le_bytes()); // Mono
+    wav.extend_from_slice(&DICTATION_SAMPLE_RATE.to_le_bytes());
+    wav.extend_from_slice(&byte_rate.to_le_bytes());
+    wav.extend_from_slice(&DICTATION_BYTES_PER_SAMPLE.to_le_bytes());
+    wav.extend_from_slice(&(DICTATION_BYTES_PER_SAMPLE * 8).to_le_bytes());
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&data_size.to_le_bytes());
+    wav.extend_from_slice(pcm);
+    wav
 }
