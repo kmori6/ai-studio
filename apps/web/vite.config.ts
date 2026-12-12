@@ -5,6 +5,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "STUDIO_");
   return {
     plugins: [react()],
+    build: { license: { fileName: "THIRD-PARTY-LICENSES.md" } },
     preview: { host: "127.0.0.1" },
     server: {
       host: "127.0.0.1",
