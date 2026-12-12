@@ -18,6 +18,7 @@ import {
   Typography,
   useMediaQuery,
 } from "@mui/material";
+import { alpha } from "@mui/material/styles";
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { features, studioCategories } from "./studio-features";
@@ -113,7 +114,7 @@ function NavigationLink({
           end
           aria-label={collapsed ? title : undefined}
           onClick={onNavigate}
-          sx={{
+          sx={(theme) => ({
             minHeight: { xs: 44, md: 38 },
             gap: 1.25,
             px: collapsed ? 0 : 1.5,
@@ -122,14 +123,28 @@ function NavigationLink({
             color: "grey.800",
             fontSize: 14,
             lineHeight: 1.35,
-            "&:hover": { bgcolor: "grey.100" },
+            "@media (hover: hover)": {
+              "&:hover": {
+                bgcolor: alpha(
+                  theme.palette.primary.main,
+                  theme.palette.action.hoverOpacity,
+                ),
+                color: "primary.main",
+              },
+            },
+            "&:active, &[aria-current='page']": {
+              bgcolor: "primary.light",
+              color: "primary.main",
+            },
             "&[aria-current='page']": {
-              bgcolor: "grey.200",
-              color: "grey.900",
               fontWeight: 600,
             },
-            "&.Mui-focusVisible": focusOutline,
-          }}
+            "&.Mui-focusVisible": {
+              ...focusOutline,
+              outlineColor: "primary.main",
+              color: "primary.main",
+            },
+          })}
         >
           <ListItemIcon sx={{ color: "inherit", minWidth: 0 }}>
             <Icon sx={{ fontSize: 20 }} />
