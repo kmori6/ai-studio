@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 from asyncio.subprocess import Process
 from collections.abc import AsyncIterator
@@ -12,6 +13,40 @@ import httpx
 from domain.image import PNG_SIGNATURE
 
 ORIGIN = "http://127.0.0.1:8188"
+MING_WORKFLOW = Path("/opt/ming/workflow.json")
+
+
+def _ming_workflow(
+    prompt: str, width: int, height: int, seed: int, steps: int
+) -> dict[str, Any]:
+    workflow: dict[str, Any] = json.loads(MING_WORKFLOW.read_text(encoding="utf-8"))
+    workflow["80:40"]["inputs"]["text"] = prompt
+    workflow["80:23"]["inputs"]["clip_name"] = (
+        "ming_image_0.2_ling_mini_2.0_w4a8.safetensors"
+    )
+    workflow["80:41"]["inputs"].update(width=width, height=height)
+    workflow["80:42"]["inputs"].update(width=width, height=height)
+    workflow["80:26"]["inputs"]["noise_seed"] = seed
+    workflow["80:21"]["inputs"]["steps"] = steps
+    workflow["image"] = {
+        "class_type": "PreviewImage",
+        "inputs": {"images": workflow.pop("84")["inputs"]["images"]},
+    }
+    # The API supplies dimensions and text directly, so drop the template's
+    # size selector and optional Qwen prompt enhancement branch.
+    for node in (
+        "75",
+        "80:59",
+        "80:60",
+        "80:45",
+        "80:46",
+        "80:76",
+        "80:77",
+        "80:79",
+        "80:85",
+    ):
+        del workflow[node]
+    return workflow
 
 
 class GenerationError(Exception):
@@ -42,12 +77,18 @@ class Comfy:
                 await asyncio.sleep(0.5)
         raise RuntimeError("ComfyUI stopped before it was ready.")
 
-    async def generate(self, workflow: dict[str, Any]) -> bytes:
+    async def generate(
+        self, prompt: str, width: int, height: int, seed: int, steps: int
+    ) -> bytes:
         prompt_id = str(uuid4())
         try:
             async with asyncio.timeout(105):
                 response = await self.client.post(
-                    "/prompt", json={"prompt": workflow, "prompt_id": prompt_id}
+                    "/prompt",
+                    json={
+                        "prompt": _ming_workflow(prompt, width, height, seed, steps),
+                        "prompt_id": prompt_id,
+                    },
                 )
                 response.raise_for_status()
                 prompt_id = response.json()["prompt_id"]

@@ -9,7 +9,6 @@ from fastapi import Depends, FastAPI, Form, HTTPException, Request, Response
 
 from domain.image import Size
 from infrastructure.comfy import Comfy, GenerationError, open_comfy
-from infrastructure.ming import graph
 from presentation.auth import TOKEN, authorize
 
 
@@ -52,9 +51,7 @@ async def generate(
     seed = randbits(53) if seed is None else seed
     async with server.lock:
         try:
-            png = await server.generate(
-                graph(prompt.strip(), width, height, seed, steps)
-            )
+            png = await server.generate(prompt.strip(), width, height, seed, steps)
         except GenerationError as error:
             raise HTTPException(502, str(error)) from error
     return Response(
