@@ -8,12 +8,12 @@ from application.convert import Audio, ChunkConverter, Preset, wav_bytes
 
 
 class MeanVoice:
-    def __init__(self, model_dir: Path, config: Path) -> None:
+    def __init__(self, model_dir: Path) -> None:
         self.runner: run_rt.VCRunner | None = None
         self.preset: Preset | None = None
         run_rt.VOCODER_PATH = str(model_dir / "vocos.pt")
         run_rt.SPEAKER_MODEL_PATH = str(model_dir / "wavlm_large_finetune.pth")
-        run_rt.WAVLM_CONFIG_PATH = str(config)
+        run_rt.WAVLM_CONFIG_PATH = str(model_dir / "wavlm_large_cfg.pt")
         for profile, asr in (("40ms", 80), ("120ms", 160)):
             run_rt.MODEL_PATHS[profile]["ckpt"] = str(
                 model_dir / f"meanvc2_{profile}_40ms.safetensors"

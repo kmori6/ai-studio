@@ -106,10 +106,16 @@ pub static MEANVC2: Model = Model {
     label: "MeanVC2",
     source: "https://huggingface.co/ASLP-lab/MeanVC2/resolve/39cdd19522fe896c227da691314d9a0e3b995486/",
     bundle: Some("meanvc2"),
-    artifact_urls: &[(
-        "wavlm_large_finetune.pth",
-        "https://huggingface.co/bezzam/wavlm_large_finetune_seed_tts_eval/resolve/f127f699a44abb1c6e05f03522bd1b8c48be3184/wavlm_large_finetune.pth",
-    )],
+    artifact_urls: &[
+        (
+            "wavlm_large_finetune.pth",
+            "https://huggingface.co/bezzam/wavlm_large_finetune_seed_tts_eval/resolve/f127f699a44abb1c6e05f03522bd1b8c48be3184/wavlm_large_finetune.pth",
+        ),
+        (
+            "wavlm_large_cfg.pt",
+            "https://huggingface.co/theoracleguy/MeanVC2-OpenVox-Quality/resolve/065817b9d0eef406fbddd7915d16a62740bc014f/preprocess/ckpts/wavlm_large_cfg.pt",
+        ),
+    ],
     artifacts: &[
         Artifact {
             filename: "fastu2pp_80ms.pt",
@@ -140,6 +146,11 @@ pub static MEANVC2: Model = Model {
             filename: "wavlm_large_finetune.pth",
             sha256: "51f07e3b94d9e0262a6a675ef5a087be3dd09e8c62e9d886827f44f82fe7f94b",
             bytes: 1_301_926_579,
+        },
+        Artifact {
+            filename: "wavlm_large_cfg.pt",
+            sha256: "d8c312a42f3a73e969894b59ae918312811d5e6f34744c0e970455af6fefcd38",
+            bytes: 2_333,
         },
     ],
 };
