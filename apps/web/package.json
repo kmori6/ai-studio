@@ -3,10 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "bun run setup:gigaedge || true",
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "check": "biome check .",
     "setup:gigaedge": "bun scripts/setup-gigaedge.ts",
+    "prebuild": "bun run setup:gigaedge",
     "build": "vite build",
     "preview": "vite preview"
   },
@@ -27,6 +29,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "fflate": "0.8.4",
     "serialize-error": "12.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"

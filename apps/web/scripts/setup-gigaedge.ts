@@ -1,5 +1,6 @@
 import { mkdir, mkdtemp, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { unzipSync } from "fflate";
 
 const release = "v1.0.0";
 const checksum =
@@ -20,26 +21,23 @@ const cache = join(root, "node_modules", ".cache");
 await mkdir(cache, { recursive: true });
 const temporary = await mkdtemp(join(cache, "gigaedge-"));
 try {
+  console.log(`Downloading GigaEdge Enhance ${release}...`);
   const source = `https://github.com/salute-developers/giga-edge-enhance/releases/download/${release}/gigaedge-enhance-web-sdk-${release}.zip`;
   const response = await fetch(source, {
     signal: AbortSignal.timeout(120_000),
   });
   if (!response.ok)
     throw new Error(`GigaEdge download failed (${response.status}).`);
-  const archive = await response.arrayBuffer();
-  if (
-    Bun.CryptoHasher.hash("sha256", new Uint8Array(archive), "hex") !== checksum
-  ) {
+  const archive = new Uint8Array(await response.arrayBuffer());
+  if (Bun.CryptoHasher.hash("sha256", archive, "hex") !== checksum) {
     throw new Error("GigaEdge release checksum mismatch.");
   }
-  const zip = join(temporary, "sdk.zip");
-  await Bun.write(zip, archive);
-  await Bun.$`unzip -q ${zip} -d ${temporary}`;
-  const tarball = join(
-    temporary,
-    `gigaedge-enhance-web-sdk-${release.slice(1)}.tgz`,
-  );
-  await Bun.$`tar -xzf ${tarball} -C ${temporary}`;
+  const filename = `gigaedge-enhance-web-sdk-${release.slice(1)}.tgz`;
+  const tarball = unzipSync(archive, {
+    filter: ({ name }) => name === filename,
+  })[filename];
+  if (!tarball) throw new Error(`GigaEdge release is missing ${filename}.`);
+  await new Bun.Archive(tarball).extract(temporary);
   const sdk = join(temporary, "package");
   const build = await Bun.build({
     entrypoints: [join(sdk, "dist", "index.js")],

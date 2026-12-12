@@ -37,7 +37,7 @@ export async function createGigaEdgeNode(
     module = await import(/* @vite-ignore */ path);
   } catch {
     throw new Error(
-      "GigaEdge SDK を読み込めませんでした。apps/web で bun run setup:gigaedge を実行してください。",
+      "GigaEdge SDK を読み込めませんでした。Web サーバーの起動ログを確認して、再起動してください。",
     );
   }
   const { GigaEdgeEnhanceSDK } = module;
